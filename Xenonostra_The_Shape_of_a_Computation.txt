@@ -1,0 +1,428 @@
+The Shape of a Computation
+
+How eight terms can cost four, six or seven multiplications
+
+By Xenonostra’
+Mathematical research note | December 14, 2026
+
+
+Write down the four outputs of a small machine.
+
+z₀ = x₀y₀ + x₁y₁
+z₁ = x₀y₁ + x₁y₀
+z₂ = x₂y₂ + x₃y₃
+z₃ = x₂y₃ + x₃y₂
+
+There are eight products on the page. We can get away with four.
+
+For the first two outputs, calculate
+
+p = (x₀ + x₁)(y₀ + y₁)
+q = (x₀ − x₁)(y₀ − y₁).
+
+Then z₀ = (p + q)/2 and z₁ = (p − q)/2. Repeat on the other pair.
+
+Now swap the names z₁ and z₂. That costs nothing. Then trade x₁y₀ in the new z₂ for x₂y₃ in z₃. Keep every individual product.
+
+z₀ = x₀y₀ + x₁y₁
+z₁ = x₂y₂ + x₃y₃
+z₂ = x₀y₁ + x₂y₃
+z₃ = x₁y₀ + x₃y₂
+
+The minimum just rose to six. Even a sequence of five-product algorithms cannot converge to this machine.
+
+There is a third way to arrange eight terms. Put four numbers from each input into a two-by-two matrix and multiply the matrices. The exact minimum is seven. [1, 2]
+
+What changed between the first two machines? We did the same eight elementary multiplications on paper. We changed which results had to meet.
+
+That is our starting point for treating a computation as a shape. Can we recognize, directly from the way the terms meet, when a calculation can be reduced to one multiplication per output?
+
+For the tables studied here, the answer comes down to three questions. Can each input and the output independently identify the same block? Inside that block, can we rename the labels so the rule is addition in an abelian group? Can we absorb every coefficient into the coordinates themselves?
+
+Three yeses mean we can use one product per output. A single no rules out that cost even in a limit.
+
+[K] identifies established work, [A] a modeling choice, [D] a deduction in this note, [T] an exact finite check and [?] an open direction. We make no claim of priority for the criterion.
+
+
+1. A shape with three kinds of labels
+
+[A] Count one product whenever a linear combination of the x inputs is multiplied by a linear combination of the y inputs. We allow arbitrary complex linear work before and after those products for free. This is a measure of bilinear complexity. Timings on a processor include other costs.
+
+Write the machine as
+
+z_c = Σ_(a,b) T[a,b,c] x_a y_b.
+
+For example, T[1,0,1] is 1 in the first machine and 0 in the second. The three-dimensional array T is the coefficient tensor. The cheapest exact algorithm uses R(T) products, its tensor rank. Equivalently, R is the smallest r for which
+
+T[a,b,c] = Σ_(j=1 to r) u_j[a] v_j[b] h_j[c].
+
+Border rank BR(T) is the smallest r for which tensors of rank at most r can approach T arbitrarily closely, coefficient by coefficient. There is no bound on intermediate coefficients in that limit. [3, 4]
+
+We study tables with n row labels, n column labels and n output labels. A filled cell (a,b) carries one output c and a nonzero complex coefficient w(a,b). A blank contributes zero.
+
+We impose two rules.
+
+• Each row, each column and each output label occurs in exactly d filled cells, where 1 ≤ d ≤ n.
+• Any two labels of different kinds determine at most one filled triple.
+
+The second rule says that an output cannot repeat within a row or column. This is a regular partial Latin square with weights. Each opening example has n = 4 and d = 2.
+
+If we flatten the tensor into a matrix with one label on the left and both others on the right, its n rows have disjoint, nonempty supports. The rows are linearly independent. This works in all three directions. Matrix rank cannot exceed the number of tensor products in a decomposition, and the bound survives limits because minors are continuous. Hence
+
+n ≤ BR(T) ≤ R(T) ≤ nd.
+
+We will determine exactly when BR(T) and R(T) reach the lower bound n.
+
+
+2. Two papers and one question about access
+
+[K] OpenAI’s December manuscript on the extended Riemann hypothesis treats Dedekind zeta functions. Its Corollary 1.2 includes the generalized Riemann hypothesis for Dirichlet L-functions through the finite-order Hecke case. The part we use is the construction in Section 2.4. [5]
+
+Imagine a matrix with one row per event and a single 1 in the column naming its label. Its rank counts distinct labels. Now use one column per pair of old and new labels, again with a single 1 per row. Rank rises exactly when the new label separates events that the old one had grouped together.
+
+There is a catch. If two pieces of a label occupy separate tensor factors, a linear map at one factor cannot read them jointly. That distinction matters to the manuscript’s arithmetic argument. Our use of it ends with the question of access. Nothing below assumes or tests a statement about zeta zeros.
+
+[K] In OpenAI’s Euclidean tensor geometry, place the three factors at the corners of a triangle of perimeter P. A binary label shared by two corners costs their distance. A single label with q possible values shared by all three costs
+
+(P/2) log₂ q.
+
+Independent tensor factors add their prices. Invertible local changes of basis preserve the price because the inequality for local linear maps applies in both directions. [6]
+
+[D] The first machine consists of two independent blocks, each using the two-product calculation shown above. The sum-and-difference changes of basis are invertible. In the new coordinates it is four independent products, the diagonal tensor with one common four-valued label. Its price is P.
+
+Matrix multiplication uses triples of labels
+
+A = (i,j),   B = (j,k),   C = (i,k),
+
+where i, j and k are independent bits. Each bit is shared by one pair of corners, so the three distances add to P. This is the triangle graph tensor. [7]
+
+The two prices agree for every triangle. The exact product counts are four and seven. The Euclidean price constrains local transformations, but knowing it for every placement still leaves this arithmetic question undecided.
+
+The distinction between a triangle of shared pairs and two common bits also has a history in quantum information. The conversion rules there are different from our arithmetic cost model. [8, 9]
+
+
+3. What can three observers agree on?
+
+[A] Choose a filled cell uniformly at random. Give one observer its row A, another its column B and a third its output C. They know the table and cannot communicate. How much information can all three recover exactly?
+
+For the first machine, label each input by a block bit s and a within-block bit. Its triples are
+
+A = (s,u),   B = (s,v),   C = (s,u XOR v).
+
+Every observer can read s. In the matrix multiplication example, no nonconstant label can be read by all three.
+
+[K] These are the triadic and dyadic distributions of James and Crutchfield, up to local relabeling. Their paper already identifies the shared-bit distinction and the agreement of the usual Shannon entropy profiles. [10]
+
+Write H for Shannon entropy in bits. If there are m equally likely possibilities, H = log₂ m. [11] Sampling the filled cells of any table in our family uniformly gives
+
+H(A) = H(B) = H(C) = log₂ n,
+H(A,B) = H(A,C) = H(B,C) = H(A,B,C) = log₂(nd).
+
+Each label occurs d times, and each observed pair identifies one of the nd triples. For coefficients of magnitude one, every flattening also has the same n singular values, all equal to √d.
+
+Here is the extra information we need. Draw one vertex for each label, keeping the three kinds separate. For every filled triple, connect its three vertices in a triangle. Let W name the connected component containing the selected cell.
+
+Any observer knows W. Conversely, three local functions that always agree must take the same value along every edge, hence throughout a component. Their answer must be a function of W. So the maximum entropy of an exactly shared answer is
+
+K = H(W).
+
+This is the common-function version of Gács–Körner common information. [12, 13]
+
+The same argument has a categorical reading. Take the three projection maps from the set of filled triples to the three label sets. Their colimit in finite sets is W’s set of possible values. Start with the disjoint union of the labels and identify the three labels in each triple. Every assignment of answers that agrees on all filled triples factors uniquely through that quotient. The graph computes this universal object. [14]
+
+[D] Suppose component j uses m_j rows. Counting its triples from each side shows that it also uses m_j columns and m_j outputs. A single row meets d distinct columns, so m_j ≥ d. The component has probability m_j/n. Thus
+
+K = log₂ n − Σ_j (m_j/n) log₂ m_j ≤ log₂(n/d).
+
+Equality holds exactly when every m_j equals d. Each such component fills a whole d-by-d square. We have recovered the blocks of the computation from a question about shared information.
+
+We still have to find out what happens inside each block.
+
+
+4. The criterion
+
+[D] For the weighted regular partial Latin tables of Section 1, the following statements are equivalent.
+
+(i) BR(T) = n.
+
+(ii) R(T) = n.
+
+(iii) After independently renaming rows, columns and outputs, the table splits into disjoint d-by-d blocks with no filled cells between blocks. In each block the labels are the elements of a finite abelian group G of order d, the output is c = a + b in G, and the weights factor as
+
+w(a,b) = u(a) v(b) h(a+b)
+
+for complex-valued functions u, v and h that never vanish. Different blocks may use different groups.
+
+Equivalently, the information bound must be saturated, the operation inside each full block must become abelian group addition after relabeling, and the coefficients must be removable by rescaling the three sets of coordinates.
+
+For unweighted tables of degree two, only the first test is needed. Every two-by-two Latin square becomes XOR after relabeling. In the opening examples the first machine has two components, and the other two machines each have one.
+
+There is another categorical interpretation. Once labels are identified within each block, addition is defined for two elements in the same block and undefined across blocks. This is the disjoint union of abelian groups that appears as a classical structure in the category of sets and relations. Our criterion adds equal block sizes and a separate condition on numerical weights. [15, 16]
+
+
+5. Why minimum cost forces complete blocks
+
+The essential step concerns a linear operation that can be applied at any of the three positions with exactly the same effect.
+
+[K] Let Z(T) be the vector space of matrix triples (X,Y,Z) satisfying
+
+(X ⊗ I ⊗ I)T = (I ⊗ Y ⊗ I)T = (I ⊗ I ⊗ Z)T.
+
+Here I is the identity. This space is known as the 111-algebra for tensors with full flattening ranks. Write D for its dimension. [17]
+
+For example, diagonal X, Y and Z can put one independent scalar on each connected component. Every filled triple then gets the same multiplier from all three positions. Off-diagonal entries let the matrices also mix labels.
+
+If BR(T) = n, then D ≥ n. To see why, take a sequence of tensors with rank at most n approaching T. Eventually all three flattenings have rank n, since some n-by-n minor in each remains nonzero. Each approximant then has n product terms whose vectors form a basis in each position. In these bases it is a diagonal tensor. Scaling any one of its n matching coordinates has the same effect at all three positions.
+
+These n degrees of freedom survive as a dimension bound. The equations above form a linear system whose coefficients depend continuously on T. Its matrix rank cannot rise in the limit, so its kernel dimension cannot fall.
+
+[D] Now we prove the complementary bound for the tables in this note. With k connected components,
+
+D ≤ kd ≤ n.
+
+The reason is that one column of X determines all three matrices on a component, and that column has at most d possible locations for a nonzero entry.
+
+First consider two row labels a and i with X[i,a] nonzero. For every filled (a,b,c), the first expression at position (i,b,c) equals X[i,a] times the weight of (a,b,c). No other term can cancel it because the pair (b,c) occurs only once.
+
+The other two expressions must also be nonzero. Thus row i meets column b and output c. It meets every column and every output met by a. Equal degrees turn both containments into equalities. The same argument works in any of the three positions.
+
+This rules out mixing different components. It also bounds the possible positions i in column a of X. Pick one column label b adjacent to a. All such i must be among the d rows adjacent to b.
+
+Now suppose column a of X vanishes. Fix a filled (a,b,c). If Y[b,j] were nonzero, column labels b and j would have identical output neighbors by the preceding argument. There would be some filled (i,j,c). At (i,b,c), the Y expression would be nonzero and the X expression zero. Impossible.
+
+So row b of Y vanishes. Likewise row c of Z vanishes. A zero row b of Y forces column c of Z to vanish. At each (a,b,j), the Z expression is Z[j,c] times the nonzero weight of (a,b,c), and the Y expression is zero. Similarly a zero row c of Z forces column b of Y to vanish. We have propagated a zero column to the other two vertices of the triangle.
+
+Repeating along edges kills every column in the component. Taking differences of solutions proves that one chosen column determines the whole component. This proves D ≤ kd.
+
+If BR(T) = n, we now have n ≤ D ≤ kd ≤ n. Every component must use exactly d labels of each kind. Every block is full. Since the matrices cannot mix different components, their equations split into independent systems. Each block must contribute exactly d dimensions to Z(T).
+
+
+6. Why the operation inside a block must be addition
+
+[D] Take one complete block and choose a row a₀ and column b₀. Rename each row by its output in column b₀, and each column by its output in row a₀. Their intersection supplies a common identity label 0. This is the standard passage from a Latin square to a loop. [18]
+
+Rescale each row a by 1/w(a,b₀) and each column b by w(a₀,b₀)/w(a₀,b). The identity row and column now have coefficient one. All these changes are invertible and preserve D.
+
+Write the resulting bilinear product as x * y, with identity vector e = e₀. Transposing the two input matrices converts the compatibility equations to
+
+(Lx) * y = x * (My) = N(x * y).
+
+Set x or y equal to e. We get L = M = N and, with z = Ne,
+
+Nx = z * x = x * z.
+
+Thus z determines the triple. The space of compatible triples has dimension d, exactly the dimension of the block. Every vector z must occur. Substituting back gives, for all x, y and z,
+
+z * x = x * z,
+(z * x) * y = z * (x * y).
+
+The product is commutative and associative. Each product of basis vectors has a single nonzero output. Their labels therefore obey the same laws. The Latin property supplies unique inverses, so the labels form an abelian group. The link between unital products and minimal border rank is established in greater generality by Bläser and Lysikov. [19]
+
+The remaining weights also have to fit together. Write
+
+e_a * e_b = f(a,b) e_(a+b).
+
+Left multiplication by e_a is an invertible weighted permutation P_a. These matrices commute, and P_a P_b = f(a,b) P_(a+b). Over the complex numbers they have a common eigenvector. One can successively restrict to an eigenspace preserved by all remaining matrices.
+
+Their eigenvalues λ_a on that vector are nonzero. Hence
+
+f(a,b) = λ_a λ_b / λ_(a+b).
+
+Undo the original row and column scalings to recover precisely the factorization in (iii). This is the symmetric cocycle calculation in elementary form. [20]
+
+Conversely, absorb u and v into the inputs and h into the output. Each block now computes convolution on an abelian group, meaning that output c sums all x_a y_b with a + b = c. The finite Fourier transform turns convolution into d coordinatewise products. A character is a map from the group to the nonzero complex numbers that turns addition into multiplication. Explicitly, for each character χ of G, form
+
+(Σ_a χ(a) x_a)(Σ_b χ(b) y_b).
+
+The identity χ(a+b) = χ(a)χ(b) makes this the Fourier coefficient of the output. Invert the transform. There are d characters, so the blocks together need n products. [21, 22]
+
+This proves (iii) implies (ii). Since BR ≤ R and both are at least n, the proof is complete.
+
+
+7. Where the sixth multiplication comes from
+
+[D] Return to the second machine. For each of (i,j) = (0,1) and (2,3), calculate
+
+u = x_i y_j
+v = x_j y_i
+p = (x_i + x_j)(y_i + y_j).
+
+Then p − u − v is the diagonal sum for that pair. Add the two u values for z₂ and the two v values for z₃. Six products suffice.
+
+To rule out five we need more than our minimum-cost test. Write each output as xᵀ M_c y. Select the three output combinations z₀ + z₁, z₂ and z₃. Their matrices are I, U and V. Here U sends coordinates 1 and 3 to positions 0 and 2, killing the others, and V is its transpose.
+
+The commutator measures the difference between applying them in opposite orders.
+
+UV − VU = diag(1, −1, 1, −1).
+
+[K] Strassen’s commutator bound for slices I, U, V gives a lower bound of n + rank(UV − VU)/2, including for border rank. Taking linear combinations of outputs cannot raise either rank. [23, 24]
+
+[D] We get 4 + 4/2 = 6. Exchanging those two terms has cost exactly two products.
+
+The six- and seven-product machines both have K = 0. Solving their linear systems gives D = 1 for each. Even the dimension used in our proof cannot price every computation. Its job here is to decide whether the floor can be reached.
+
+
+8. The cost of one minus sign
+
+[D] Take an abelian group table of order n ≥ 3, initially with every weight equal to one. Reverse the sign of any one product. The support graph, all seven subset entropies, the common information and every flattening’s singular values stay fixed.
+
+Both rank and border rank rise from n to n + 1.
+
+For the upper bound, compute ordinary convolution and subtract twice the affected product from its output.
+
+For the lower bound, translate the row labels by a constant and the output labels by the same constant. This preserves addition and lets us put the changed cell in row a ≠ 0 and column b. The identity row still acts as I. Write S_c for translation by c on the basis vectors. The altered row acts as S_a D_b, where D_b negates coordinate b and fixes the rest. Choose c different from 0 and a. Row c still acts as S_c.
+
+Their commutator is
+
+S_(a+c) (S_c⁻¹ D_b S_c − D_b).
+
+The diagonal difference has exactly two nonzero entries because b and b − c are different. The commutator has rank two. This time we take slices along the first input instead of the output. Permuting the three tensor positions preserves rank and border rank, so the same bound gives n + 1.
+
+How often could we scatter minus signs over this table and still keep the original cost?
+
+[D] Among all 2^(n²) assignments of signs to a fixed abelian group table, exactly
+
+2^(3n − 2)
+
+retain rank n. The fraction is 1 / 2^((n − 1)(n − 2)).
+
+Here is the count. First prescribe the signs in the identity row and column. There are 2^(2n − 1) choices. The normalization in Section 6 then gives a bijection between the remaining possibilities and sign tables with positive identity row and column.
+
+A normalized table qualifies exactly when
+
+f(a,b) = λ_a λ_b / λ_(a+b),    λ_0 = 1.
+
+Since f takes values ±1, squaring shows that a ↦ λ_a² is a character. Conversely any such choice of squares gives signs. There are n characters and 2^(n − 1) ways to choose the remaining square roots for each. Two choices yield the same table exactly when their ratio is itself a character. Divide by n. The number of qualifying normalized tables is 2^(n − 1).
+
+Multiplying by the identity-row and identity-column choices gives the formula. It also explains the exception at n = 2. All sixteen patterns work over the complex numbers.
+
+
+9. What we checked
+
+[T] We wrote an exact integer checker. One part builds the components, normalizes each full block and tests the multiplication laws. A separate part solves the compatibility equations for D. With at most one triple per pair, every equation equates two unknowns, possibly with a sign, or sets one to zero. A cycle requiring x = −x forces x = 0 over the complex numbers.
+
+We enumerated every labeled, unweighted regular partial Latin table of positive degree through size four. For sizes five and six we enumerated only complete reduced Latin squares, meaning the first row and column are in their natural order. The latter totals agree with the classical counts. [25]
+
+How many reached the lower bound?
+
+• Sizes 1–3, all degrees — 55 of 199
+• Size 4, degree 1 — 576 of 576
+• Size 4, degree 2 — 432 of 67,824
+• Size 4, degree 3 — 0 of 32,256
+• Size 4, degree 4 — 576 of 576
+• Size 5, complete and reduced — 6 of 56
+• Size 6, complete and reduced — 60 of 9,408
+
+The two tests agreed in all 110,895 cases. The 1,705 qualifying tables include relabelings. These counts describe the specified enumerations, with no inference about the frequency of easy computations in nature.
+
+The size-six result shows what the graph misses. All 9,408 tables have one component and attain the information bound K = 0. Only 60 pass the algebraic test. For instance, addition modulo six passes. Composition of the six permutations of three objects fails because it is noncommutative.
+
+[T] In a second run we held the addition rule fixed and tried every sign assignment on four tables. C_m means addition modulo m.
+
+• C₂ — 16 of 16 qualify.
+• C₃ — 128 of 512 qualify.
+• C₄ — 1,024 of 65,536 qualify.
+• C₂ × C₂ — 1,024 of 65,536 qualify.
+
+All 131,600 sign cases agreed between the normalized multiplication laws and the signed linear equations. The four counts match the formula. The checker also verified the 64 coefficients of each opening algorithm and the rank-two commutator for cyclic groups of orders 3 through 32 with the changed cell at (1,1).
+
+These are finite checks of the calculations. The proof supplies the rank conclusions. We did not fit low-rank tensors numerically, measure processor speed or verify the OpenAI manuscripts’ proofs.
+
+To reproduce the checks, run python3 Shape_Check.py with Python 3.10 or later. The script uses only the standard library.
+
+
+10. Where the argument stops
+
+[D] Remove regularity and even the equivalence of minimum exact rank and minimum border rank can fail. Consider three triples, 100, 010 and 001, with coefficient one. One label occurs twice and the other once in each position.
+
+Let e₀ and e₁ be the two basis vectors. The tensor is the limit as t approaches zero of
+
+((e₀ + t e₁)⊗³ − e₀⊗³) / t.
+
+For t ≠ 0 each approximant uses two terms. The flattenings have rank two. Yet the exact rank is three. Its matrix slices span the matrices with rows (a,b) and (b,0). Their determinant is −b², so there is only one rank-one direction. A two-product decomposition would require two independent rank-one directions. This is the familiar W tensor. [9, 17]
+
+Regularity entered our proof at a specific point. When one neighborhood contained another of equal size, the two had to coincide. Lose that equality and the propagation argument breaks.
+
+[?] Here is the next question we would pursue. For signs on a fixed group table, let δ be the fewest individual signs one must change to reach a qualifying pattern. Correcting those δ products separately gives R ≤ n + δ. One changed sign costs exactly one extra product for n ≥ 3. How much can several corrections share?
+
+The first two machines used the same eight elementary products. Trading two of them between outputs cost us two extra multiplications. On a group table, we could leave every wire in place and pay one extra multiplication for a minus sign.
+
+For these computations, shape has two parts. The graph tells us where the terms meet. The algebra tells us whether a change of coordinates can pull them apart again.
+
+
+References
+
+[1] Volker Strassen (1969). Gaussian elimination is not optimal. Numerische Mathematik 13, 354–356.
+https://doi.org/10.1007/BF02165411
+
+[2] Shmuel Winograd (1971). On multiplication of 2 × 2 matrices. Linear Algebra and its Applications 4, 381–388.
+https://doi.org/10.1016/0024-3795(71)90009-7
+
+[3] Erika Marttinen (2026). The Restriction Preorder of Small Partial Latin Square Tensors. Aalto University, master’s thesis, Sections 2–4 and 7.
+https://aaltodoc.aalto.fi/bitstreams/9c068524-ae56-47a4-82f0-683ce5d05ac8/download
+
+[4] Matthias Christandl (2024). The tensor as an informational resource. PNAS Nexus 3, pgae254.
+https://doi.org/10.1093/pnasnexus/pgae254
+
+[5] OpenAI (December 11, 2026 edition). The extended Riemann hypothesis for Dedekind zeta functions. Preprint, Theorem 1.1, Corollary 1.2 and Section 2.4, “From matrix rank to tensor functionals.”
+https://github.com/openai/math/blob/main/preprints/The-extended-Riemann-hypothesis-for-Dedekind-zeta-functions-December-11-2026/paper.pdf
+
+[6] OpenAI (November 24, 2026 edition). Euclidean geometry in the asymptotic spectrum of tensors. Preprint, Theorem 1.1 and Figure 1.
+https://github.com/openai/math/blob/main/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf
+
+[7] Matthias Christandl and Jeroen Zuiddam. Tensor surgery and tensor rank. Sections 1–2.
+https://arxiv.org/abs/1606.04085
+
+[8] Charles H. Bennett, Sandu Popescu, Daniel Rohrlich, John A. Smolin and Ashish V. Thapliyal. Exact and asymptotic measures of multipartite pure state entanglement. See “Exact Reducibilities between GHZ and EPR.”
+https://arxiv.org/abs/quant-ph/9908073
+
+[9] Eric Chitambar, Runyao Duan and Yaoyun Shi (2008). Tripartite entanglement transformations and tensor rank.
+https://arxiv.org/abs/0805.2977
+
+[10] Ryan G. James and James P. Crutchfield (2017). Multivariate Dependence beyond Shannon Information. Entropy 19, 531. Tables 2–3 and Figure 1.
+https://doi.org/10.3390/e19100531
+
+[11] Claude E. Shannon (1948). A Mathematical Theory of Communication. Bell System Technical Journal 27. Section 6.
+https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf
+
+[12] Péter Gács and János Körner (1973). Common information is far less than mutual information. Problems of Control and Information Theory 2.
+https://cs-web.bu.edu/faculty/gacs/papers/commoninf.pdf
+
+[13] Himanshu Tyagi (2013). Common Randomness Principles of Secrecy. University of Maryland, doctoral dissertation, Definition 3.4 and equation (3.9).
+https://web.eng.ucsd.edu/~htyagi/tyagi-thesis13.pdf
+
+[14] Emily Riehl (2016). Category Theory in Context. Dover, Chapter 3, especially Theorem 3.4.12.
+https://math.jhu.edu/~eriehl/context/
+
+[15] Dusko Pavlovic. Quantum and classical structures in nondeterministic computation. Theorem 4.4, commutative case.
+https://arxiv.org/abs/0812.2266
+
+[16] Chris Heunen, Ivan Contreras and Alberto S. Cattaneo. Relative Frobenius algebras are groupoids. Section 2.
+https://arxiv.org/abs/1112.1284
+
+[17] Joachim Jelisiejew, J. M. Landsberg and Arpan Pal. Concise tensors of minimal border rank. Equation (1.3), Definition 1.10 and Theorem 1.11.
+https://arxiv.org/abs/2205.05713
+
+[18] Raúl M. Falcón, Óscar J. Falcón and Juan Núñez (2018). A Historical Perspective of the Theory of Isotopisms. Symmetry 10, 322. Theorem 9.
+https://doi.org/10.3390/sym10080322
+
+[19] Markus Bläser and Vladimir Lysikov (2016). On Degeneration of Tensors and Algebras. MFCS, Corollary 3.3 and Lemma 3.5.
+https://doi.org/10.4230/LIPIcs.MFCS.2016.19
+
+[20] Alberto Elduque (2019). Graded-simple algebras and cocycle twisted loop algebras. Proceedings of the American Mathematical Society 147. Example 3.4 and Proposition 3.5.
+https://doi.org/10.1090/proc/14449
+
+[21] Boris Alexeev, Michael Forbes and Jacob Tsimerman. Tensor Rank: Some Lower and Upper Bounds. Theorem 6.5.
+https://arxiv.org/abs/1102.0072
+
+[22] Keith Conrad. Characters of Finite Abelian Groups (Short Version). Section 4, Fourier inversion.
+https://kconrad.math.uconn.edu/blurbs/grouptheory/charthyshort.pdf
+
+[23] Pascal Koiran. On tensor rank and commuting matrices. Theorem 1 and the discussion of Strassen’s border-rank bound.
+https://arxiv.org/abs/2006.02374
+
+[24] Volker Strassen (1983). Rank and optimal computation of generic tensors. Linear Algebra and its Applications 52–53, 645–685.
+https://doi.org/10.1016/0024-3795(83)80041-X
+
+[25] R. A. Fisher and F. Yates (1934). The 6 × 6 Latin squares. Proceedings of the Cambridge Philosophical Society 30, 492–507.
+https://doi.org/10.1017/S0305004100012731

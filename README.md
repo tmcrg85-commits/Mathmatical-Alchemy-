@@ -21,3 +21,5 @@ The Codex offers a way to think and work together. The reader remains free to qu
 - [Mutation Is Not Malfunction](Xenonostra_Mutation_Is_Not_Malfunction_v2.txt) — an exploratory computational essay on adaptive routing, capability retention, mutation audits, and maintenance cost, with toy experiments and mathematical analysis.
 
 - [What Should Stick in a Liquid AI Memory?](Xenonostra_Liquid_Graph_Memory.txt) — seven toy experiments on graph memory, wave dynamics, and the limits of recursive self-improvement. [Download the tests and reference results](Xenonostra_Liquid_Graph_Toy_Tests.zip).
+
+- [The Shape of a Computation](Xenonostra_The_Shape_of_a_Computation.txt) — how eight terms can cost four, six or seven multiplications, with a criterion for minimum tensor rank. [Reproduce the checks](Shape_Check.py).
