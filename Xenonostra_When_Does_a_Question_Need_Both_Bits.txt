@@ -1,0 +1,291 @@
+When Does a Question Need Both Bits?
+
+Two bits, twelve questions, and a second look at One Bit Short
+
+By Xenonostra’
+December 20, 2026
+
+We gave a memory two bits and twelve possible questions. At first, one bit handled river questions and the other handled finance. When we let the questions switch groups, the score rose by 11.93 percentage points.
+
+Then we gave every question permission to read both bits.
+
+The score didn’t move.
+
+A reader with both bits can ask whether they agree. It can treat one of the four messages as an exception. Why did none of that help?
+
+Grok’s reconstruction of One Bit Short drew our attention back to two experiments where the scores tied. We finished the searches it left open and proved why both ties had to happen. Then we built a different experiment where we could break a tie without changing a single entry of the covariance matrix.
+
+[K] marks prior work, [A] an assumption, [D] a deduction, [T] a numerical test and [?] an open question.
+
+
+The question comes tomorrow
+
+[A] Tonight a writer sees the evidence. Tomorrow a reader gets one question, chosen independently of that evidence. Only the writer’s two bits survive from tonight. The writer and reader agree on a decoding rule in advance.
+
+Each question has two choices. A margin of +8 means the first choice is worth eight points more in expectation. A margin of −5 favors the second choice by five. We assume each margin averages to zero, so the choices start out tied.
+
+A row is a list of answers to all possible questions. Two bits select one of four rows. While the evidence is still available, the writer chooses the row with the highest expected reward across tomorrow’s possible questions.
+
+Let pᵢ be the probability of question i, dᵢ its margin, and sᵢ the answer +1 or −1. The fraction of full expected gain that table T retains is
+
+R(T) = E[max over rows s in T of Σᵢ pᵢ sᵢ dᵢ] / E[Σᵢ pᵢ |dᵢ|].
+
+The denominator represents a reader who kept all the evidence. We measure both gains from the midpoint of the two choices. The common factor of one-half cancels. For equally likely questions, missing an eight-point decision costs forty times as much as missing a 0.2-point decision. That is why 90% of the reward can mean something quite different from 90% correct.
+
+We count the two bits saved per episode. The shared table and its design are separate costs. Random access codes pose a related problem. A sender compresses a message before learning which part the reader will request. [7]
+
+
+Where the 11.93 points came from
+
+Our earlier 18-line word graph contains the lines “river bank shore” and “loan bank cash.” Each neighboring pair supplies an edge. We remove the two edges around one occurrence of “bank,” then let the writer see noisy measurements of the hidden score differences along those edges. [1–3]
+
+Tomorrow the reader chooses one of two words and earns its hidden score. There are six comparisons among trout, otter, heron and inlet, and six among saver, shop, coin and tenant. Each has probability 1/12. The scores are synthetic. The words tell us how to wire the graph. Even the full reader sees only the noisy measurements.
+
+[T] We reproduced the following scores when the new measurements concern the finance occurrence.
+
+82.7769%   One optimized bit for everything
+82.7903%   Two bits divided by topic
+93.7248%   Signs of the two raw measurements
+94.7232%   Best fixed division of questions
+94.7232%   Best unrestricted four-row table
+
+A split lets each question read one designated bit, possibly reversing it. The writer can use all the evidence to set either bit. The raw rule simply stores the two measurement signs. Each question gets its better sign and a fixed choice of whether to reverse it.
+
+Start with six river comparisons on one bit. Move heron versus inlet out. Bring in all three finance comparisons involving shop. Give the remaining four questions to the other bit.
+
+That change earned 11.93 percentage points over dividing by topic. Against raw signs, the advantage shrank to just under one point.
+
+We also drew one million samples of the model’s evidence and scored the conditional rewards. The advantage over raw signs averaged 1.005 points, with a Monte Carlo standard error of 0.007 points. This tests arithmetic inside the model. A reader could earn all those points without knowing what a trout is.
+
+
+Can we tell when a bit is wasted?
+
+In the finance experiment, the two topic bits agreed 98.56% of the time after allowing a sign reversal. Grok was right to flag this. Here is why it matters in the graph experiment.
+
+The model expresses each margin as dᵢ = aᵢ · g. For a single occurrence, the two coordinates of g are independent standard Gaussian variables. The vector aᵢ measures how question i responds to them.
+
+For each topic, let cᵢ be +1 if question i reads its bit directly and −1 if it reverses it. The best bit for those readers is the sign of their combined margin. For the first topic that margin is u · g, where
+
+u = Σ over its questions of pᵢ cᵢ aᵢ.
+
+Call the second topic’s vector v. Reverse one bit and all its readers if needed to make the angle θ between u and v at most 90 degrees. The chance the bits disagree is θ/π, with θ in radians. [4] We found θ = 2.58699 degrees.
+
+[D] For a Gaussian projection, E|u · g| = √(2/π) ‖u‖. The two topic bits together earn a score proportional to ‖u‖ + ‖v‖. A shared bit can earn a score proportional to ‖u + v‖. Projecting onto the angle bisector already gives a length of (‖u‖ + ‖v‖) cos(θ/2).
+
+Write T for the optimized topic score and O for the best one-bit score. Then
+
+0 ≤ T − O ≤ T [1 − cos(θ/2)].
+
+The second topic bit could add at most 0.0211 percentage points. It added 0.0134.
+
+Now leave the Gaussian model. Take two equally likely questions and draw a fair sign r. With probability 99%, give the questions margins (r, r). With probability 1%, give them (99r, −99r).
+
+The rare disagreements carry as much weight as all the agreements combined. A one-bit reader that always makes the answers agree keeps half the gain. A reader that makes them disagree keeps the other half. Checking all six pairs of rows confirms that 50% is the best one bit can do. Two bits keep everything.
+
+Change the rare margins to (r, −r) and the best one-bit score jumps to 99%. In both experiments the preferred answers agree 99% of the time.
+
+Let x and y be the groups’ weighted margins after the readers’ fixed sign reversals. Forcing their bits to match costs the following amount in the numerator on each draw.
+
+|x| + |y| − |x + y| = 2 min(|x|, |y|) when the signs disagree, and zero otherwise.
+
+A redesigned one-bit code can lose less. The useful quantity here is the smaller stake on each disagreement.
+
+
+When each question can read just one bit
+
+[D] The two single-occurrence ties follow from a more general result.
+
+Suppose every margin is a linear combination of the same two random variables. Suppose also that reversing all the margins together leaves their distribution unchanged. Then some optimal two-bit memory lets each question read just one of the bits.
+
+We can have arbitrarily many questions, with unequal probabilities. We need finite expected absolute margins and positive full gain. Discrete evidence and ties are allowed.
+
+This guarantees the existence of a good split. Choosing it by topic can still go wrong.
+
+The proof starts with a picture. Write the two variables as a point g in a plane. Again dᵢ = aᵢ · g, but now g can have a much broader range of distributions. Each answer row s becomes a point
+
+z(s) = Σᵢ pᵢ sᵢ aᵢ.
+
+The writer looks in direction g and picks the point that projects farthest. Reversing every answer puts the point directly opposite, so the convex hull of all possible rows is a centrally symmetric polygon.
+
+We can choose an optimal table from its corners. Hold three rows still and move the fourth. The expected maximum is a convex function of the moving point. Each point in the polygon is a weighted average of corners, so some corner does at least as well. Repeat for the other rows. If everything lies on a line, one bit already suffices.
+
+Choose an optimal set of four distinct corners, adding unused corners if necessary. Reflect the four through the center. Walk around the polygon and color the eight entries alternately red and blue. Count a repeated corner twice, side by side.
+
+A half-turn moves four places along this list. Opposite entries therefore have the same color.
+
+Look from any direction. The two highest projections can be found next to each other in the list. From the highest corner, the projection falls along either side of a convex polygon toward the bottom. If the highest corner appears twice, the copies are neighbors. Ties follow by a small rotation and continuity.
+
+So red gets one of the two highest projections and blue gets the other. Their combined score is at least the sum of the best projection from the original table and the best from its reflection.
+
+Now use the reversal symmetry of the margins. The original and reflected tables earn the same reward on average. At least one color must therefore do as well as the original optimum.
+
+The winning color contains two opposite pairs of points. We can represent them by four answer rows s, −s, t, −t.
+
+Where s and t agree, read the first bit. Where they differ, read the second. Multiply the bit, written as +1 or −1, by the corresponding sign in s. The four possible messages now reproduce exactly those four rows.
+
+For example, take s = (+, +, +) and t = (+, −, −). The first question reads bit one. The other two read bit two.
+
+[K] The Euclidean case has a classical precedent in the perimeter version of Dowker’s polygon theorem. [5] The projection proof applies directly to decisions even when some evidence directions occur much more often than others. We make no priority claim.
+
+[T] Each single-occurrence graph had 24 corners, so perfect retention would need five bits. The result reduces 10,626 possible four-corner tables to 66 ways to choose two opposite pairs. We also generated 200 symmetric planar problems with four questions and randomly chosen weights. Every best split matched the winner among all 1,820 four-row tables.
+
+
+How low can the best split fall?
+
+[D] With two independent standard Gaussian factors, the best split keeps at least
+
+2√2 / π ≈ 90.0316% of the full expected gain.
+
+Pick two perpendicular axes. Store the sign of the evidence along each axis. Each question reads the closer axis, reversing the sign if necessary. A question whose vector makes angle x with that axis keeps cos(x) of its own gain. This follows by resolving the vector along the axis and perpendicular to it. The perpendicular Gaussian component is independent and averages to zero.
+
+Rotate the axes uniformly before settling on a design. For any nonzero question vector the nearest angle is uniform between 0 and π/4. Its average retained fraction is
+
+(4/π) × integral of cos(x) from 0 to π/4 = 2√2 / π.
+
+Averaging over questions preserves the result, so some fixed orientation must do at least that well.
+
+[T] We tested how close we could get by spacing equally important unit vectors evenly around a half-circle. With eight questions the optimum was 90.6127%. With 64 it fell to 90.0407%. With 512 it reached 90.0318%.
+
+[D] No larger constant works for every finite question set. To see why, consider questions spread uniformly in direction. For two reading axes separated by angle α, the average fraction using the nearer axis is
+
+(2/π) [sin(α/2) + cos(α/2)].
+
+Integrate the nearer-axis cosine over the two gaps of lengths α and π − α to get this expression. It peaks at perpendicular axes. This covers the optimal split because each group’s best bit is the sign of its weighted margin after the readers’ fixed reversals.
+
+Even if we change the axes for each new set of m evenly spaced questions, the finite average differs from the continuous one by at most π/m. Moving a direction through one spacing changes the nearer-axis cosine by at most that spacing in radians.
+
+
+Same covariance, different memory
+
+Keep the plane. Give three equally likely questions one of these three margin vectors, each with equal probability.
+
+( 2, −1, −1)
+(−1,  2, −1)
+(−1, −1,  2)
+
+The three entries always sum to zero, so any two determine the third. Now reverse the entire vector with probability t.
+
+As we turn t from zero to one, each question’s mean stays zero. The covariance matrix always has 2 on the diagonal and −1 everywhere else. The absolute margins never change under reversal. Even the probability that any pair of answers agrees stays fixed at one-third.
+
+At t = 0, exactly one answer is positive. At t = 1, exactly one is negative. Even one sign frequency detects the change. The first answer is positive with probability (1 + t)/3. The product of all three signs has mean 1 − 2t.
+
+What can a fixed split do? Two questions have to share a bit. Their preferred signs are opposite two-thirds of the time. Make their answers opposite. The remaining third of the time one answer must be wrong, at magnitude 1. Making them agree would cost a mistake of at least that size twice as often. A wrong sign costs twice its magnitude in our score, and the total absolute margin is 4. The best split keeps
+
+1 − (1/3)(2/4) = 5/6.
+
+An unrestricted table has a different opportunity. For t between 0 and 1/2, store all three original sign patterns and one reversal. Each of the two omitted reversals has probability t/3. Each can be repaired by flipping a single margin of magnitude 1. No table can do better because at least two of the six patterns must be missing and these are the cheapest misses available.
+
+For larger t, exchange the originals and reversals. The exact answer across the whole interval is
+
+Best split = 5/6.
+Best joint table = 1 − min(t, 1 − t)/3.
+Advantage of reading both bits = |1 − 2t|/6.
+
+[T] We checked all 70 four-row tables at 101 settings of t using integer arithmetic. Then we froze the table designed at t = 0, including its one spare reversal, and changed the evidence distribution.
+
+At t = 0, the frozen table kept 100%.
+At t = 1/2, it kept 83.33%.
+At t = 1, it kept 66.67%.
+
+The same fixed split kept 83.33% throughout. A redesigned joint table could get back to 100% at the far end.
+
+If we must pick a table before anyone tells us t, the simple split gives the best possible worst-case guarantee. No table can beat 83.33% at the midpoint.
+
+
+What if we hold every sign frequency fixed?
+
+The last experiment gave us an easy clue. A reader could detect the change just by counting positive answers. We took that clue away.
+
+Draw one of the three original vectors x uniformly. Toss a fair coin to choose 3x or −x. Then, independently, reverse the result with probability t.
+
+Now all six sign patterns occur with probability 1/6 at every setting. The distribution of the absolute margins stays fixed too. The covariance matrix is always five times the one above. What moves is which sign patterns carry the larger stakes.
+
+For example, at t = 0 the original patterns carry three times the stakes of the reversals. At t = 1/2 they carry equal stakes on average. Since reward scales with magnitude, the reversals’ share of total weight is
+
+[3t + (1 − t)] / 4 = (1 + 2t)/4.
+
+Substitute that share for t in the previous result.
+
+Best split = 5/6.
+Best joint table = 5/6 + |1 − 2t|/12.
+
+[T] We checked all 101 settings again. The best joint score moved from 91.67% to 83.33% and back. Even a complete count of which answers occur together misses this change. We also need to know how much each answer matters when it occurs.
+
+
+What happened in the unfinished cases?
+
+[T] With both occurrences of “bank” restored, 256 distinct answer patterns can win. Choosing four gives 174,792,640 candidates.
+
+For a set of row points P and standard Gaussian g, the normalized mean width is
+
+W(P) = √(2π) E[max over z in P of z · g].
+
+The memory’s score is the width of its selected points divided by the width of all the row points. OpenAI’s tensor geometry paper uses the same quantity to price a binary label shared across sites. Here the sites are possible answer rows. The common quantity is geometric. The interpretation as a reward comes from our decision model. [6, 8]
+
+We used the shortcut from One Bit Short. A closed tour through four points must cross the span of their projections twice. Averaging gives W(P) at most half the shortest tour length. [1, 2]
+
+Only three candidates could still match or beat the best split after that screen. We evaluated their widths with 60-digit arithmetic.
+
+Each pair below gives the best split first and the best joint table second. Each line uses its own full-evidence gain.
+
+99.1977% and 99.1977%   River reports only
+94.7232% and 94.7232%   Finance reports only
+88.8224% and 88.8224%   Both sets of reports
+86.4641% and 86.4641%   Both, with separate nodes for each sense of bank
+85.6183% and 86.7263%   Both, with bank and visits each split by topic
+
+The last three cases have four evidence dimensions. Two still tied. In the last, the graph broke into two disconnected subjects and the unrestricted table gained 1.108 percentage points. Even independent subjects can benefit from sharing the four messages.
+
+Three dimensions already suffice to break the guarantee. For three equally likely questions with independent standard Gaussian margins, we checked all 70 tables. The best split gives one question a bit and makes the other two share. It retains (1 + √2)/3, or 80.47%. Saving two answers literally and ignoring the third would retain only 66.67%.
+
+One winning joint table makes the third answer the product of the first two. It retains 86.0087%. In this parity example from One Bit Short, all sign patterns are equally likely once the magnitudes are fixed. That assumption is stronger than reversal symmetry. In our three-vector experiment even t = 1/2 gives only six of the eight patterns.
+
+
+A test to take forward
+
+[D] There is a way to isolate what helped the joint reader.
+
+Take a set of margin vectors and add a reversed copy of every observation with the same weight. Refit the best joint table. Call its score Jᵣ. Let J and S be the original best joint and best split scores.
+
+Every fixed split earns the same score after reversal because it can reverse both bits. In a plane the theorem then gives Jᵣ = S. So the entire advantage of reading both bits is exactly what the joint table loses when we balance the data with its mirror image.
+
+In any dimension we can write
+
+J − S = (J − Jᵣ) + (Jᵣ − S).
+
+Both terms are nonnegative. A single table on the balanced data cannot outperform separately optimized tables on the original data and its reflection. And the balanced problem still allows every split.
+
+The first term measures the advantage that disappears when every margin vector and its negative are equally common. The second measures what survives. The three-vector experiment puts the whole advantage in the first term. The disconnected Gaussian graph puts it all in the second.
+
+[?] Does this distinction help a learned memory? We would give a writer one look at a short document, keep only its two bits, then reveal a question. We would fit the tables on training documents and test them on unseen names and paraphrases. We would compare against raw signs, report accuracy alongside reward, and freeze the codes before changing which situations occur most often. That experiment remains open.
+
+The next time a two-bit memory beats a topic split, give it one more test. Let the questions change groups while each still reads a single bit. In the finance experiment, that one change accounted for all 11.93 points.
+
+
+Sources and methods
+
+[1] Xenonostra’. One Bit Short. December 2026. Decision model, graph construction, parity rule and geometric search.
+https://medium.com/@tmcrg85/one-bit-short-what-should-a-memory-keep-when-the-question-comes-later-f347decda37c
+
+[2] Xenonostra’. Numerical companion to One Bit Short. December 2026.
+https://medium.com/@tmcrg85/numerical-companion-to-one-bit-short-by-xenonostra-816fc5780d1b
+
+[3] Xenonostra’. How Much Structure Does a Token Carry? November 2026. The original 18-line graph.
+https://medium.com/@tmcrg85/how-much-structure-does-a-token-carry-4e945b2064f0
+
+[4] Moses S. Charikar. Similarity Estimation Techniques from Rounding Algorithms. 2002. Random hyperplanes and angular disagreement.
+https://www.cs.princeton.edu/courses/archive/spr04/cos598B/bib/CharikarEstim.pdf
+
+[5] G. Fejes Tóth and F. Fodor. Dowker-type theorems for hyperconvex discs. See the introduction for the classical symmetry and perimeter results.
+https://real.mtak.hu/33619/1/dowker.pdf
+
+[6] Zakhar Kabluchko, Alexander E. Litvak and Dmitry Zaporozhets. Mean width of regular polytopes and expected maxima of correlated Gaussian variables.
+https://arxiv.org/abs/1511.08479
+
+[7] Gabriel Pereira Alves, Nicolas Gigena and Jędrzej Kaniewski. Biased Random Access Codes. 2023. Related work on compression before the requested question is revealed.
+https://arxiv.org/abs/2302.08494
+
+[8] OpenAI. Euclidean geometry in the asymptotic spectrum of tensors. November 2026. Definition of W and Theorem 1.1.
+https://github.com/openai/math/blob/main/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf
+
+We checked the numerical claims in Grok’s review, “When Two Bits Agree,” using the published model and search bound. We reproduced the reported single-occurrence scores, the variance reductions and the four finance answer rows. All graph results are numerical checks on synthetic data. The two reversal experiments use exhaustive counts. The one-million-draw check uses seed 33017 and averages over all twelve questions per draw.
