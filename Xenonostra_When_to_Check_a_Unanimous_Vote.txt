@@ -1,0 +1,254 @@
+When to Check a Unanimous Vote
+Computational homeostasis, shared mistakes and the value of a second shift
+
+Xenonostra’
+
+
+Five agents sort records into two queues. They agree on the first record, five to zero. They split three to two on the second. You can look up one correct answer before you release both records.
+
+Which one do you check?
+
+Now suppose the team inherited a routing table from yesterday’s shift. There is a small chance that the two queue names have traded places. The agents can read a record well and still send it to the wrong place.
+
+A mistake on the close vote is easy to explain. One voter tipping the other way would have changed the result. A mistake on the unanimous vote is harder to explain that way. It gives us a reason to inspect what the five agents share.
+
+We started with a question about living computation. Which parts of an ecosystem are useful to model when building a team of machines? We chose one process, maintenance under a limited budget. Each round, the team gets one opportunity to check its work. It can remember what the check revealed. We can then ask two questions. What should the team inspect next? Can it keep the chance of several mistakes at once below a chosen limit as the environment changes?
+
+
+How much does a mistake tell us?
+
+We made the world small enough to solve exactly. Each agent independently reads the underlying category correctly 70% of the time. The team applies one shared rule to translate categories into queues. That rule starts reversed with probability 8%. Both categories are equally likely. Local errors are independent across cases. The check in each round is perfect and reveals only the correct queue for the checked record.
+
+The two vote margins are given. We never wait for a particular margin to appear. Every answer counts equally, including the checked one. We may revise the other answer before release. Later records receive fresh votes, with no further feedback until the next round.
+
+Before we account for the routing table, the chance that a unanimous majority has read the category correctly is
+
+    a = 0.7⁵ / (0.7⁵ + 0.3⁵) ≈ 0.98575.
+
+For a 3–2 majority the corresponding probability is b = 0.70. On a fresh record of unknown margin, the five-voter majority is correct with probability μ = 0.83692.
+
+Once we include the shared rule, the unanimous answer is wrong about 9.20% of the time. The split answer is wrong 33.20% of the time. If we could fix only the record we checked, we would pick the split.
+
+Now look at what happens when a check exposes a mistake. Bayes’ rule gives us the probability that the routing table is reversed.
+
+    After a wrong 3–2 answer        16.87%
+    After a wrong 5–0 answer        85.74%
+    After a correct 5–0 answer       0.13%
+
+Only the second observation makes a reversed table more likely than a normal one. We can then change how we interpret other votes. The check never tells us directly which rule is in force, and the underlying rule itself stays untouched.
+
+
+The fourth and fifth records
+
+Let H count the additional records arriving after the two on the desk. Suppose the same rule applies to every record in the round. Subtract the expected number correct when checking the split from the expected number correct when checking unanimity.
+
+    Δ(H) = −0.213729 + 0.0443035 H
+
+The first term prices what we give up on the two records already present. Each additional record contributes the second term because the check can change how we route it. The break-even point is H ≈ 4.8242.
+
+    Additional records     Check 3–2     Check 5–0
+             4                84.00%        83.39%
+             5                83.19%        83.30%
+            16                80.20%        82.95%
+
+These are expected accuracies across all H + 2 records. Compare the two choices within each row. One guaranteed correct answer counts for a smaller share as the round gets longer.
+
+At five additional records, checking unanimity wins by just 0.111 percentage points. A simulation of 300,000 paired trials gave a difference of +0.038 points with an approximate 95% interval from −0.034 to +0.109. That run alone could not resolve the sign. A separately coded follow-up with four million new trials gave +0.098 points, with an interval from +0.078 to +0.118. The exact calculation settles the sign under the stated assumptions.
+
+The result is fragile. Give the table a 1% chance of being drawn afresh before each later record, and the split wins at five by 0.092 points. With a fixed table, even a checker that independently gives the wrong answer 1% of the time reverses the five-record result. At sixteen records, unanimity still wins under either change tested separately.
+
+
+A second shift changes the first decision
+
+Keep four additional records per round. Run two rounds with the same routing table, two checks in total and twelve records to score. Every round offers the same two margins. A team that remembers its first check can use that evidence in the second round.
+
+There are eight possible plans. We choose the first check, the second check following a correct first answer, and the second check following an incorrect first answer. Two choices at each of three points give 2³ plans. We evaluated all eight with exact fractions.
+
+The best plan checks the unanimous answer first. If it was right, check the split next time. If it was wrong, check unanimity again.
+
+Why check again after finding a mistake? We now believe the table is reversed with probability 85.74%. That still leaves a 14.26% chance we have diagnosed the wrong problem. A second check can settle enough of that uncertainty to change several decisions. After a correct unanimous answer, only about 0.13% uncertainty remains. We can spend the next check on the harder record.
+
+    Plan                                             Accuracy
+    Always check the split                            84.001%
+    Always check unanimity                            83.697%
+    Best plan starting with the split                 84.800%
+    Unanimity first, then split regardless            85.706%
+    Unanimity first, then follow the evidence         85.854%
+
+Starting with unanimity gains 1.054 percentage points against the best split-first plan. Letting the second choice depend on the first outcome adds only 0.148 points over the best preset schedule. Most of the benefit here comes from using the first check to learn the rule.
+
+Erase the first round’s evidence and the split wins both rounds. We can also leave memory intact and vary the environment instead. If the table is kept between rounds with probability r and otherwise drawn afresh from the original 8% distribution, the best first choice switches at r ≈ 0.17992. Above it, check unanimity first. This is a single chance of a redraw between whole rounds. The earlier drift test allowed a redraw before every later record.
+
+
+What the calculation buys us
+
+For any belief about the table, let z be the probability that our best guess about its orientation is wrong. Let c be the local reliability of the majority we check and d the local reliability of the one we leave unchecked. With a fixed rule and perfect feedback, our expected number of mistakes this round is
+
+    L(c,d) = 1 − d + H(1 − μ)
+             + [2d − 1 + H(2μ − 1)] min(z, 1 − c).
+
+The checked record is settled. The other records pay for their local errors plus the chance that we interpret their votes backwards. The minimum appears because we have two binary clues about the table, our prior guess and the result of the check. When the clues conflict, the more reliable one wins under equal error costs.
+
+For H > 0 and a > b > 1/2, check the more reliable majority for this round alone when
+
+    z > [(2a − 1)(1 − b) + H(2μ − 1)(1 − a)]
+        / [(2a − 1) + H(2μ − 1)].
+
+At four additional records the threshold is about 9.00%. At five it falls to 7.82%. Our starting uncertainty of 8% sits between them. A different team can have a different threshold. A team planning across rounds must also account for what the next round can learn from this one.
+
+
+What should the team keep stable?
+
+Suppose one misrouted record takes a minute to fix. Three in the same batch tie up both queues. We now care about how mistakes arrive together.
+
+Go back to the original six records, with one check. Call a batch a failure if at least three records go to the wrong queue. This means at least half of all six, or a majority of the five left unchecked.
+
+    Measure                            Check 3–2     Check 5–0
+    Average accuracy                     84.00%        83.39%
+    Chance of any mistake                55.51%        66.15%
+    Chance of three or more mistakes      9.41%         6.16%
+    Chance of four or more mistakes       7.02%         1.58%
+
+Checking unanimity makes an ordinary mistake more likely. It also makes a large cluster of mistakes less likely. Both statements follow from the same distribution. The preferred action depends on which kind of damage the team is trying to prevent.
+
+We can derive that distribution. Suppose the team interprets the table correctly. Let B count mistakes in the five unchecked records. One is the other record on the desk, with reliability d. Four are fresh records.
+
+    B = Bernoulli(1 − d) + Binomial(4, 1 − μ)
+
+If the team interprets the table backwards, every unchecked answer switches sides. The error count becomes 5 − B. The five errors share a cause, so multiplying five independent error probabilities would lose the effect we want to measure.
+
+Let f(d) be the probability that B is at least three. If we check a majority of reliability c, the probability of choosing the wrong orientation is e = min(z, 1 − c). Our risk before seeing the audit result is
+
+    R(c,d) = f(d) + [1 − 2f(d)] e.
+
+Here is where the two objectives disagree. When uncertainty about the table is between 4.64% and 9.00%, checking the split gives higher average accuracy this round. Checking unanimity gives a lower chance of a failed batch. Our original 8% uncertainty lies inside that interval.
+
+
+Computational homeostasis
+
+In a living system, feedback can help keep an internal variable within a viable range [2]. We borrowed that one relationship. Our team has a variable to regulate, a limited way to sense its environment and a choice that affects its exposure to mistakes.
+
+The variable is the predicted chance of a failed batch. The sensor is the one verified answer. The action is which record to verify and how to interpret the remaining votes. The team never sees the true error count for the whole batch.
+
+For this experiment we chose an 8% ceiling on the risk of three or more mistakes. This is an illustrative design choice. The earlier 8% was the starting probability of a reversed table. The two numbers have different jobs, and we varied the ceiling in the tests.
+
+The ceiling has to hold at every possible history of checks, for the check actually selected, before its result arrives. At the initial uncertainty, a 6% ceiling is impossible with one check. At 10%, both choices are available. At 8%, only unanimity qualifies.
+
+For the split, the equation becomes
+
+    R_split(z) ≈ 0.016820 + 0.966361 min(z, 0.30).
+
+Its cutoff for an 8% ceiling is z = (0.08 − f(a)) / (1 − 2f(a)), about 6.538%. Checking unanimity and using its result to infer the table’s orientation gives 6.162% risk under either orientation. A wrong unanimous answer is treated as evidence to invert the five remaining votes. A correct answer leaves them alone.
+
+That gives us a way to spend the check. When the team is confident enough about the rule, it can afford to check the difficult record. When uncertainty grows, it checks the record that tells it more about the rule.
+
+
+How long should a team trust its memory?
+
+We ran eight rounds of six records, with one check in each. Each round offers the same 5–0 and 3–2 margins followed by four fresh cases. The table stays fixed within a round. Between rounds it is retained with probability r. Otherwise a new table is drawn with the original 8% reversal probability. A redraw can produce the same orientation.
+
+Suppose the team estimates retention at 90% when the real rate is 50%. It uses the 6.538% cutoff but places too much weight on old evidence. Across eight rounds, the average failure probability is 7.26%, below the ceiling. Yet after some histories the risk reaches 14.20%. The average hides the very condition we set out to prevent.
+
+We then gave the team a range. Each of the seven retention probabilities can be anywhere from 50% to 90%. The environment sets the sequence in advance. The team never sees it.
+
+The team keeps the lowest and highest plausible probabilities that the table is reversed. After a check it updates both ends by Bayes’ rule. If the updated probability is y, the next round starts at
+
+    x_next = 0.08 + r(y − 0.08).
+
+Evaluating both ends of the belief interval at both ends of the retention range gives four values. The smallest and largest become the new bounds.
+
+The team checks the split whenever all plausible beliefs agree on the orientation and put the chance of being wrong at or below that cutoff. Otherwise it checks unanimity and follows that check’s signal. Only the two bounds need to travel between rounds.
+
+Watch what happens after the first unanimous check. If the answer was correct, the new range for a reversed table is about 0.91% to 4.06%. Even the upper end permits checking the split next. If the answer was wrong, the range is about 46.87% to 77.97%. Now the plausible models disagree about which way the table points. The team checks unanimity again.
+
+
+What feedback bought us
+
+We compared two ways to spend the same eight checks. A preset schedule chooses the vote margin to inspect in every round before the run begins. It may still remember results and use them to interpret votes. A feedback policy can also use those results to choose the next check.
+
+Both face the same 8% ceiling. We scored each by its lowest expected accuracy across the allowed sequences of retention probabilities.
+
+    Best preset schedule             83.393%
+    Feedback using two bounds        85.093%
+    Difference                       +1.700 percentage points
+
+The feedback rule reached the best worst-case expected accuracy possible under these assumptions. This is a finite mathematical result. We can explain why it holds in three steps.
+
+First, all 255 preset schedules that ever check the split have a problem. At 50% retention, there is a possible history before their first split check that pushes its risk above 8%. For example, the earlier unanimous answers could all have been wrong. The one remaining schedule checks unanimity every time.
+
+Second, the feedback rule’s expected accuracy is linear plus a constant in each retention probability when all the others are held fixed. Each transition enters the probability of a complete history once. The minimum therefore occurs at one of 2⁷ = 128 endpoint sequences. We evaluated all of them with exact fractions. The lowest expected accuracy occurred when retention was 50% at every transition.
+
+Third, we gave a planner the advantage of scoring its decisions specifically for that 50% sequence. It still had to choose checks that satisfied the ceiling across the entire range. Working backward through 1,893 decision points, even that planner could reach only 85.093%. The feedback rule attains this upper bound.
+
+The highest pre-check risk in the 128 endpoint tests was 7.8994%. The interval update explains why the 8% ceiling also holds between the endpoints. After each report, the true belief stays inside the bounds as long as the assumptions hold. We check the split only when it meets the ceiling throughout that interval. The alternative stays below the ceiling under either orientation.
+
+The optimality proof covers these eight rounds, these two checks, these vote reliabilities and the stated range of environments. The accompanying tests include the complete calculation.
+
+
+When the limit stops protecting us
+
+The timing of the promise matters. Before the first unanimous check the risk is 6.16%. If the check exposes a mistake, the revised risk for that batch rises to 17.74%, even after we invert the other votes. The team has spent its only check. A rule requiring the risk to stay below 8% at release would need another option, such as holding the batch for review.
+
+The ceiling also applies to one batch at a time. With 50% retention, the feedback rule has a 37.79% chance of at least one failed batch in eight rounds. That is slightly higher than the 37.40% for the team that mistakenly assumes 90% retention. The frequency of failures and their tendency to cluster over time both matter.
+
+Finally, the assumed range has to cover the environment. When we redrew the table every round, outside the 50% to 90% range, the feedback rule’s average failure probability rose to 8.27%. The team can protect itself against arbitrary changes between rounds by always checking unanimity and using only the current signal. That costs it the accuracy gain from trusting memory.
+
+
+What survived a test with trained models?
+
+The eight-round result assumes known voter reliabilities. In a separate test of the shared-error mechanism, we trained five small neural networks and one wider network on handwritten digits [8], asking whether each digit was odd or even. Both designs had 2,640 trainable parameters in total. We imposed the hidden label reversal on real handwriting samples. This test did not evaluate the eight-round risk ceiling.
+
+Across 40 random splits, we offered eight current cases, one check and sixteen later cases. When every case shared one fixed rule, checking the strongest vote gave the five-network majority 94.06% accuracy. Checking its weakest vote gave 92.24%. The single wider network reached 97.56% using its strongest prediction. This experiment gives us no reason to prefer a swarm on this task. Matching parameter counts also leaves runtime and energy use unmeasured.
+
+We then gave each case its own independent rule. The five-network majority reached 89.28% by checking the weakest vote. With no check it reached 88.37%. When we mistakenly treated one strong vote as evidence about every case, accuracy fell to 81.71%.
+
+That last mistake matters. A team needs evidence about which decisions actually share a cause before it spreads a correction.
+
+
+Where this belongs
+
+Digital evolution and homeostatic learning have long histories [1, 2]. Our model borrows the question of how a system maintains its performance. It contains no reproduction, metabolism or selection. The mathematical problem belongs to active learning and sequential decision-making [3, 4].
+
+Prior work documents correlated model errors [5]. A recent preprint reports omissions that four models shared because of common extraction rules [6]. Another studies sequential checking under shared bias [7]. Choosing one sensor to learn a hidden state, planning with uncertain transition probabilities and controlling prediction risk under a labeling budget all have precedents [9–11]. We make no priority claim for those ideas.
+
+Our result links the two jobs of a check. It settles one case and reveals something about a shared rule. A bound on the chance of several errors at once can change which job deserves priority. In this example, keeping two numbers about the rule is enough to achieve the best worst-case accuracy.
+
+The next test should hide the dependency structure from the team. Give different groups of cases different rule versions. Estimate which cases share a rule from prior checks, freeze that estimate, then score on unseen versions. Compare against checking the weakest case, checking the strongest, and checking the strongest case in the group used most often. Count mistakes introduced by spreading a correction as well as mistakes prevented.
+
+A further test should give the team one more action. If a check reveals more risk than the team can tolerate, can it defer a few records, stay within a fixed review budget and avoid passing that risk downstream?
+
+
+Sources
+
+[1] Lenski, Ofria, Pennock and Adami (2003). The evolutionary origin of complex features. Nature.
+https://www.nature.com/articles/nature01568
+
+[2] Keramati and Gutkin (2011). A Reinforcement Learning Theory for Homeostatic Regulation. NeurIPS.
+https://proceedings.neurips.cc/paper/2011/hash/9778d5d219c5080b9a6a17bef029331c-Abstract.html
+
+[3] Roy and McCallum (2001). Toward Optimal Active Learning through Monte Carlo Estimation of Error Reduction. ICML.
+https://groups.csail.mit.edu/rrg/papers/icml01.pdf
+
+[4] Žliobaitė, Bifet, Holmes and Pfahringer (2011). MOA Concept Drift Active Learning Strategies for Streaming Data. PMLR.
+https://proceedings.mlr.press/v17/zliobaite11a/zliobaite11a.pdf
+
+[5] Kim, Garg, Peng and Garg (2025). Correlated Errors in Large Language Models. ICML.
+https://proceedings.mlr.press/v267/kim25e.html
+
+[6] A. Orhun Gun (2026). When Multi-LLM Agreement Misses Shared Errors. Evidence from Debt Covenants in 10-K Filings. Preprint.
+https://arxiv.org/abs/2611.37296
+
+[7] Yang et al. (2026). JABER. Sequential Quality Control for Human-AI Data Annotation under Shared Bias. Preprint.
+https://arxiv.org/abs/2611.02892
+
+[8] Scikit-learn. Handwritten digits dataset, 1,797 examples from UCI.
+https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html
+
+[9] Krishnamurthy (2002). Algorithms for Optimal Scheduling and Management of Hidden Markov Model Sensors. IEEE Transactions on Signal Processing.
+https://people.ece.ubc.ca/vikramk/Kri02.pdf
+
+[10] Itoh and Nakamura (2007). Partially observable Markov decision processes with imprecise parameters. Artificial Intelligence.
+https://doi.org/10.1016/j.artint.2007.03.004
+
+[11] Xu, Karampatziakis and Mineiro (2024). Active, anytime-valid risk controlling prediction sets. NeurIPS.
+https://proceedings.neurips.cc/paper_files/paper/2024/hash/6eb05d8bc6bd7bb6868c64b5802125bd-Abstract-Conference.html

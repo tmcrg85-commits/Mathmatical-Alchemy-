@@ -23,3 +23,5 @@ The Codex offers a way to think and work together. The reader remains free to qu
 - [What Should Stick in a Liquid AI Memory?](Xenonostra_Liquid_Graph_Memory.txt) — seven toy experiments on graph memory, wave dynamics, and the limits of recursive self-improvement. [Download the tests and reference results](Xenonostra_Liquid_Graph_Toy_Tests.zip).
 
 - [The Shape of a Computation](Xenonostra_The_Shape_of_a_Computation.txt) — how eight terms can cost four, six or seven multiplications, with a criterion for minimum tensor rank. [Reproduce the checks](Shape_Check.py).
+
+- [When to Check a Unanimous Vote](Xenonostra_When_to_Check_a_Unanimous_Vote.txt) — how a team can use one check per round to limit the risk of several mistakes at once. [Download the tests, proofs and results](Xenonostra_Unanimous_Vote_Tests.zip).
