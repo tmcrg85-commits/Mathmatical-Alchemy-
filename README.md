@@ -27,3 +27,7 @@ The Codex offers a way to think and work together. The reader remains free to qu
 - [When to Check a Unanimous Vote](Xenonostra_When_to_Check_a_Unanimous_Vote.txt) — how a team can use one check per round to limit the risk of several mistakes at once. [Download the tests, proofs and results](Xenonostra_Unanimous_Vote_Tests.zip).
 
 - [When Does a Question Need Both Bits?](Xenonostra_When_Does_a_Question_Need_Both_Bits.txt) — when a question can read just one of two stored bits without losing reward, and why rare disagreements can matter. [Download the tests and reference results](Xenonostra_Two_Bit_Tests.zip).
+
+- [When Rotation Helps and Retrieval Breaks](Xenonostra_When_Rotation_Helps_v2.txt) — how two models can score 99% while relying on different clues, and how a change to the reference card reveals the difference.
+
+- [The Missing Command](Xenonostra_The_Missing_Command.txt) — when correcting a looped decoder helps and how varying the training examples can prevent a shortcut.

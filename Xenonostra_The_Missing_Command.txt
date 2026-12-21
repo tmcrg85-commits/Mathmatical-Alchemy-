@@ -1,0 +1,213 @@
+THE MISSING COMMAND
+When a looped decoder needs a correction and when it can learn to do without one
+
+Xenonostra’ · 21 December 2026 · Revised experimental paper · Version 2
+Companion to When Rotation Helps and Retrieval Breaks
+
+What the card teaches
+
+Imagine that every training card has three labels. One means “forward,” one means “backward” and one means “stay.” If the other two labels mean backward and stay, a player can infer forward without reading the requested line.
+
+Now give the player a card with A = forward, B = forward and C = stay. Asking for A is still perfectly clear. Deduction by elimination would give the wrong move. No line has been copied. Two different labels happen to carry the same instruction.
+
+We asked whether a small network that makes one move at a time can recover when this shortcut fails. We found two ways to help it. An external program could learn what normally stayed constant across the cards and adjust what the network read. A simpler option during training was to vary which command appeared twice.
+
+The clearest comparison came from 24 matched pairs of models per game. On unfamiliar four-label cards, varying the training rule raised average accuracy after 24 moves from 59.79% to 98.04% on a circle and from 55.73% to 91.88% in a game where the order of moves matters. The external correction helped substantially under the fixed training rule. After training varied, the detector still saw the change but acting on it added almost nothing. Familiar cards revealed a cost in the second game.
+
+Sections 1–4 explain the original hand-designed correction. Sections 5–9 test how much of that process can be learned and when it helps.
+
+1   Which part comes from OpenAI?
+
+OpenAI’s Arithmetic tensor geometry [1] studies the cost of an index shared by multiple factors. It assigns a d-valued index on sites I a cost Δ(I) log₂ d, where Δ is half the perimeter of the sites’ convex hull. At two sites one unit apart the quantity is log₂ d. The two-error bound concerns a specific algebraic approximation problem involving dyadic coefficients, divisibility and a Euclidean error. It does not give an accuracy prediction for a neural network.
+
+We used the paper’s shared-index formalism on two small bilinear parts of a decoder. The correction itself comes from our earlier observation about elimination and ordinary linear algebra. The arithmetic theorem is not needed to derive it.
+
+At a fixed query, write a for the three unnormalized positive attention scores and v for one component of the three values. The attention numerator is aᵀv. If identical copies of label i occur k_i times, the numerator becomes aᵀ diag(k) v and the denominator changes as well. When every k_i is positive, the diagonal can be absorbed into an invertible local linear map. Both bilinear forms have rank three and the same two-site cost, log₂ 3. Their normalized predictions can differ greatly. Duplication changes a weight without adding an independent label.
+
+In the 24 archived rotation models per task, repeating a randomly selected row eight times in total reduced cycle accuracy from 99.48% to 48.25%. Subtracting log k_i from each corresponding attention logit, a known multiplicity correction [2], returned it to 99.48%. Removing a row instead left 20.52% accuracy. The local bilinear form then has rank two. The game itself can still reveal the missing command by elimination. These measurements describe the behavior of this particular decoder. They do not set an information-theoretic limit on the player.
+
+2   A different correction for a different failure
+
+Let V contain the learned value vectors of all three possible commands. Let n be their counts among the three distinct labels. The training count vector was (1,1,1). Write S₀ for the sum of all three command vectors and S for the sum on the current card. Let m be the vector read by attention before its output projection.
+
+If the requested entry has weight α and each alternative has weight β = (1−α)/2, then
+
+    m = (α−β) v_requested + β S.
+
+Changing the card changes S, even if the requested command stays the same. We therefore tested
+
+    m′ = m + β̂ (S₀ − S).
+
+This adjusts the background contribution while keeping the current read. It is exact for this idealized formula when β̂ = β. Learned weights need not agree on the two alternatives. The adjustment is an approximation in the actual networks. It relies on knowing the original command vocabulary, its training frequencies and which entries are distinct labels.
+
+For A = forward, B = forward and C = stay, the added vector is β̂ times (backward − forward). This does not change the command assigned to B. It changes what the downstream network receives.
+
+Why two coordinates suffice
+
+    δ = (1,1,1) − n
+    S₀ − S = δ₁(V₁ − V₃) + δ₂(V₂ − V₃).
+
+The entries of δ sum to zero. Each scalar component of the offset is thus an exact contraction through a shared index with two possible values. In the two-site example the generic bilinear cost is log₂ 2 = 1. The implementation uses an equivalent orthonormal basis for that plane. The full three-count computation gave the same aggregate accuracies at the reported precision. This is a dimension reduction of one correction term. It does not shrink the learned model or improve the algorithm’s asymptotic order.
+
+3   The original experiment
+
+We used 144 archived width-12 decoders and trained 72 more from scratch with the original optimizer and six-step training schedule. Each group covers two games and three updates (ordinary, complex rotation on paired real coordinates, and a learned real 2 × 2 map). Each small recurrent decoder reuses a cross-attention block and a feed-forward network at every move. The rotation variant treats pairs of coordinates as the real and imaginary parts of a complex number. There were 24 archive seeds and 12 new seeds per task and architecture. The new models never saw the two-command cards during training. One cue arrives per loop. We score the final position out of five, with 20% uniform chance accuracy.
+
+The cycle game moves forward, backward or stays still. In the swap game the third command exchanges positions 0 and 1 while leaving the others unchanged. Each model saw all 18 possible cards with exactly two distinct commands, five starts and 12 new cue sequences per card and start. That is 1,080 paired games per model. Test conditions used matching paths. We also tested all six original assignments and the three constant cards separately.
+
+The archive’s planned first candidate used the median of the three attention weights on each step to estimate β. A stronger alternative averaged the weight on the two unrequested entries over 512 standard six-move games per model. It needs the cue identity during calibration, no correct final positions and no gradient updates. The resulting single number is fixed during the test. We selected that alternative for the fresh-seed comparison after seeing the archive results.
+
+Step-24 mean accuracy on two-command cards, rotation models
+
+                                      Archive seeds       New seeds
+Method                              Cycle      Swap     Cycle      Swap
+Unmodified                           54.57     54.43     64.03     63.96
+Median-weight adjustment             89.32     77.14     86.43     85.48
+Calibrated adjustment                98.94     88.96     92.57     91.35
+Direct row only                      52.06     54.82     65.96     64.99
+Direct row with calibrated encoding  99.20     92.46     92.83     92.72
+
+All entries are percentages. The last control reads the requested command exactly and sends (1−3β̂) v_requested + β̂ S₀ to the same decoder. This bypasses learned selection and uses the cue-to-row mapping during evaluation. It is a useful alternative when exact keys are available. It also shows why just selecting the correct row can fail. The decoder can expect a mixture even when the lookup is perfect.
+
+4   What survived the checks?
+
+Across the 12 new rotation seeds, the calibrated adjustment improved the cycle mean by 28.54 percentage points and the swap mean by 27.39. The median paired improvements were just 0.46 and 0.60 points. Eleven of twelve runs improved in each game. Five models in each game had β̂ above 0.25, corresponding to low attention on the requested row during calibration. In that exploratory subgroup, cycle accuracy rose from 15.46% to 83.31% and swap accuracy from 18.48% to 83.96%. For the other seven models the change was under half a point on average in each game. One fresh cycle run remained near chance after correction.
+
+The fresh real 2 × 2 models reached 97.65% and 95.21% after calibration. The ordinary models reached 69.00% and 81.39%. The repair worked across update types. The benefit cannot be attributed specifically to complex numbers.
+
+We also tested sensitivity to rounding only β̂ to dyadic fractions. On the cycle, four fractional bits gave 66.72% and eight gave 92.24%. On the swap they gave 70.59% and 91.00%. The other calculations remained floating point. This sensitivity check does not test OpenAI’s simultaneous-error theorem. At 48 moves, even full-precision calibration dropped to 83.07% and 82.99% in the rotation models.
+
+Median CPU times for a batch of 64 cycle games over 24 steps were 4.26 ms unmodified, 4.28 ms with calibration applied and 3.31 ms for the direct calibrated lookup. These are small, single-threaded PyTorch measurements on four checkpoints with 35 timed repetitions each after warmup. Calibration data collection is excluded. We observed no speed advantage from the two-coordinate repair itself.
+
+5   Can the model find the missing relationship?
+
+We took away the formula. We gave a separate program access to value vectors and attention weights from 512 ordinary six-move games per frozen model. The program received no correct positions, command names, reference counts or cue-to-row mapping. The decoder still received the cues it needed to play. All the calibration games came from a distribution we selected as normal.
+
+The program had three jobs.
+
+Find a regularity. We used principal component analysis twice. First, we kept the directions along which individual row vectors varied. Then we put all the rows of each card side by side and looked for combinations of those coordinates that never varied on normal cards. No target number of relationships was supplied.
+
+Check a new card. We measured how far its coordinates lay from the learned constraints. We intervened only if that distance exceeded the largest calibration distance plus a numerical tolerance. A card stays fixed during a game, so one check suffices for the whole game.
+
+Estimate a correction. We assumed that a single row matters for the current move. How could we guess which one? Consider the illustrative attention weights (0.02, 0.49, 0.49). The first row stands out. Picking the largest weight would miss it. With (0.98, 0.01, 0.01) the first row still stands out, for the opposite reason.
+
+For k rows, we chose the index j that maximized |wⱼ − 1/k|. If one row has weight α and all others have weight β, then
+
+    |α − 1/k| = (k − 1) |β − 1/k|.
+
+For k > 2 and unequal weights, this identifies the exceptional row whether its weight is high or low. With two rows this test always ties. Unequal background weights can also defeat it. Treating the exceptional row as the relevant one is an assumption we supplied.
+
+During calibration we protected the guessed row and added small random disturbances to the others. At identical hidden states, we measured how these disturbances changed the attention read. This created 3,072 paired examples per model. The procedure never assembled changed discrete command cards for fitting. It saw local continuous perturbations.
+
+In symbols, let x be the concatenated row coordinates, μ their clean mean and N the matrix whose columns span the learned constant directions. Write
+
+    r = (x − μ) N.
+
+We fitted a small linear map C by ridge regression from the change in r to the clean read minus the disturbed read. Once the detector fired, the decoder received
+
+    m′ = m + r C.
+
+The same offset applied throughout the game. The decoder ran on its own previous hidden state at every move. No clean counterpart, answer key or training update was available during testing. The added detector and map take storage. We never changed the frozen decoder’s parameters.
+
+6   What did the program learn?
+
+On the original cards it found two independent constraints. With four different commands it found three. With four labels but only three commands, one always repeated, it returned to two. The test recovered the number of independent ways the command counts could differ from their training values.
+
+There is a simple reason. Suppose row vectors vary in d independent directions and every permutation of a fixed collection is available. Exchanging two rows creates equal and opposite changes in those slots. The differences between possible values span the row space. Taking such exchanges over all slot pairs spans the entire space of changes whose sum is zero. Exactly d directions remain perpendicular to it. Those directions encode the sum of the row vectors, up to a choice of basis.
+
+We checked the learned and predicted subspaces after fitting. Across 288 fixed-inventory models, the largest Frobenius distance between their orthogonal projectors was below 5 × 10⁻¹⁵. The detector flagged all 12,264 model–card combinations with changed counts and none of 2,304 ordinary combinations. A simple sum test made exactly the same decisions. These are exhaustive checks of a small discrete card set, with the same cards reused across models.
+
+A failure the detector cannot see
+
+We exchanged two different commands but kept the scoring key from before the exchange. Each resulting card was itself a valid training assignment. The detector flagged zero of 2,304 such exchanges. On the new three-label models, accuracy after 24 moves fell to 19.58% on the cycle and 20.19% on swap. Without an independent record of the intended assignments, the card alone cannot distinguish an accidental exchange from a valid new instruction.
+
+7   What did the correction accomplish?
+
+We retested the original 216 models with new cue sequences and trained 72 additional rotation models, 12 per game and card design. All had width 12. Three-label models trained for 400 updates and four-label models for 600. We compared methods on the same paths within each design. On the 24 earlier archive rotation models per game the learned correction raised cycle accuracy from 54.43% to 98.93% and swap from 54.66% to 89.10%. On the 12 earlier replication models per game it raised them from 63.99% to 92.64% and from 63.95% to 91.24%. The new test paths explain why these starting values differ slightly from Section 3.
+
+The three-label test used two distinct commands. In the four-label test with one command always repeated during training, we changed which command appeared twice. In the four-command test the fourth command advanced two positions and the test cards contained three different commands. We tested every card in each group with five starts and either 12 cue sequences per start for three labels or four for four labels.
+
+Mean position accuracy at move 24 on the 72 new models, in percent
+
+Training design         Game       Raw   Learned   Pooled   Cache   Lookup
+Three different         Cycle    59.85     99.36    99.34   99.40    99.40
+Three different         Swap     56.17     92.43    92.36   95.22    95.35
+Four, one repeated      Cycle    81.28     98.07    98.07   98.19    98.21
+Four, one repeated      Swap     71.13     91.68    91.70   92.66    92.59
+Four different          Cycle    79.14     98.33    98.34   99.72    99.72
+Four different          Swap     69.21     89.48    89.41   93.96    93.89
+
+Raw is the frozen decoder. Learned is the new external correction. Pooled uses the mean clean sum and estimates the background weight by excluding the most distinctive row. Lookup uses the true row index and calibrated encoding. The pooled and manual adjustments agreed to the displayed precision in these six groups.
+
+Cache was a simpler alternative added after we saw the first results. For each value selected by the distinctive-weight rule, we stored the mean clean read. At test time we picked the distinctive row again and used its stored read. This requires a small recurring set of recognizable value vectors. It needs neither a change detector nor an explicit cue-to-row map. It exceeded the learned correction in all six groups, by up to 4.48 points. Across all ordinary and changed card groups for these 72 models, the most distinctive row matched the cue on all 9,630,720 steps of the cache tests. The largest weight matched on 68.41%. These steps share models and trajectories. They are not independent trials. Two earlier models failed the distinctive-row test on most calibration steps.
+
+Why does the pooled rule come so close? When all nonrequested rows share a weight β, disturbing them changes the read by β times the change in their sum. A linear regression that sees this sum in rotated coordinates can relearn the same operation. Agreement with the formula is a useful check. It offers no evidence that this more elaborate estimator is necessary for fixed inventories.
+
+Which models benefited?
+
+On the new three-label cycle test the mean improvement was 39.51 percentage points. The median was only 2.31. In an exploratory split, the five models that never gave the requested row the greatest calibration weight rose from 6.22% to 99.87%. The other seven went from 98.15% to 99.00%. On swap the corresponding six-model groups went from 19.07% to 90.99% and from 93.26% to 93.87%. The median improvement across all twelve swap models was 32.73 points. In the four-different cycle group the mean rose 19.18 points even though six models declined slightly, five improved and one tied.
+
+Protecting the highest-weight row in calibration gave only 59.74% and 56.17% on the three-label games. Protecting a random row gave 7.41% and 16.77%. Shuffling the regression targets gave 69.14% and 56.77%. The learned correction left every ordinary card unchanged. At 48 moves its three-label accuracies had fallen to 94.43% and 81.88%.
+
+8   Can we prevent the shortcut?
+
+A detector could identify a broken rule even if the decoder never relied on it. We tried making the training rule weaker. Each four-label card still contained forward, backward and the game’s third command. On each training example we randomly repeated either forward or backward. Only the count of the third command stayed fixed.
+
+In an exploratory set of 24 models, the detector learned one remaining constraint. It flagged all 288 model–card combinations in which all commands were present and the third command occurred twice. It accepted all 192 new combinations that preserved the count of the third command. A distance threshold around the mean card sum, set to tolerate normal variation, flagged only 84 of the first group and all 192 of the second. The second group was still unfamiliar, even though it respected the surviving linear constraint. Yet on the doubled-third-command test, correction moved mean cycle accuracy from 91.01% to 91.04% and swap from 81.63% to 80.90%. Knowing a rule had changed gave little indication that acting on it would help.
+
+A paired test with new initializations
+
+We trained 24 pairs per game, 96 further models in total. Each pair shared its initial weights, starts, row permutations, cue sequences, optimizer and training budget. The only input change was whether the extra command was always forward or could equally well be backward. At test time the extra command was the third command, a possibility neither group had seen during training.
+
+Move-24 accuracy on these unfamiliar cards, in percent
+
+Game     Extra command in training      Raw    Learned    Cache
+Cycle    Always forward               59.79      97.12    97.85
+Cycle    Forward or backward          98.04      98.02    98.02
+Swap     Always forward               55.73      94.15    95.69
+Swap     Forward or backward          91.88      92.15    91.96
+
+Changing training raised the uncorrected mean by 38.25 points on the cycle and 36.15 on swap. Paired 95% bootstrap intervals were 22.36 to 54.48 and 21.23 to 51.46 points, using 50,000 resamples of the 24 seed pairs per game. The paired medians were 17.08 and 9.38 points. These intervals describe variation across these seeds under the chosen test design. They do not cover the choice of task or our exploratory decisions.
+
+On ordinary cards with forward repeated, the cycle mean moved from 98.77% to 99.53%. The swap mean fell from 98.19% to 94.74%. One variable-training swap model scored only 18.75% on the unfamiliar cards. Training variation was no guarantee of success.
+
+The attention pattern changed too. With the fixed rule, 12 of 24 models in each game consistently assigned the distinctive row less than uniform weight on calibration. With the varied rule this fell to zero on the cycle and one on swap. In the fixed group the correction added 37.33 and 38.42 points on the unfamiliar cards. In the varied group it cost 0.02 points on the cycle and added 0.28 points on swap. The detector flagged every one of those cards under both training regimes.
+
+9   What the experiment establishes
+
+The most useful distinction is between noticing a change and knowing whether to act. We can recover an exact regularity from normal examples in this task. When a decoder leans on that regularity, we can often repair its readout. When training has already discouraged the shortcut, the same alarm can be correct and the repair nearly useless.
+
+The main test met its stated conditions. The learned correction beat the unmodified model and random protection on average in both original games, preserved ordinary cards and came within two points of the manual correction. That margin was a descriptive target. A simple sum rule was competitive, and a small cache often did better. The variable inventories, cached reads and paired training comparisons were follow-ups prompted by earlier observations.
+
+Prior work describes an anti-induction circuit that attends to the wrong label and uses subtraction [3], affine attention [4], low-variance directions as anomaly signals [5], conditional activation changes [6] and the influence of training diversity on which strategy a transformer learns [7]. Our contribution here is a controlled comparison of those questions in one recurrent retrieval task. Priority for the particular combination remains unverified.
+
+We supplied the normal examples, the family of linear constraints, the single-relevant-row assumption and the intervention procedure. The decoder never decided for itself what counted as an error. This experiment does not establish autonomous self-improvement, a brain mechanism, human-level reasoning, model compression or a reduction in asymptotic complexity.
+
+The next question is whether a system can predict the benefit of intervening before it sees an answer. A useful test would mix cards that need different numbers of rows, withhold the task type and compare a learned decision to intervene with always correcting, never correcting and using the cache. The crucial outcome would be how often it avoids damaging an already correct computation.
+
+Sources
+
+[1] OpenAI. Arithmetic tensor geometry. December 11, 2026. Introduction and planar spectral functionals.
+https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex
+
+[2] Y. Du and S. Chen. Refinement Symmetry in Multimodal Transformers. Equation 1 and Proposition 1.
+https://arxiv.org/abs/2609.32669
+
+[3] A. K. Singh et al. What needs to go right for an induction head? ICML 2024. Appendix G, Figure 15.
+https://proceedings.mlr.press/v235/singh24c.html
+
+[4] J. Bae et al. Affine-Scaled Attention: Towards Flexible and Stable Transformer Attention.
+https://arxiv.org/abs/2602.23057
+
+[5] L. Doorenbos, R. Sznitman and P. Márquez-Neila. Data Invariants to Understand Unsupervised Out-of-Distribution Detection. ECCV 2022, Section 3.1.
+https://arxiv.org/abs/2111.13362
+
+[6] B. W. Lee et al. Programming Refusal with Conditional Activation Steering. ICLR 2025.
+https://arxiv.org/abs/2409.05907
+
+[7] R. Kawata et al. From Shortcut to Induction Head: How Data Diversity Shapes Algorithm Selection in Transformers. NeurIPS 2025.
+https://arxiv.org/abs/2512.18634
+
+Materials and scope
+
+The accompanying archive contains the original paper and tests, all model weights, calibration and evaluation scripts, design records, per-model counts, paired comparisons, bootstrap intervals and validation checks. This revision reuses 216 decoders and adds 192, for 408 in total. All experiments are internal to one synthetic task family. We replayed the evaluations from saved weights and reproduced the result tables byte for byte. Independent replication remains open.

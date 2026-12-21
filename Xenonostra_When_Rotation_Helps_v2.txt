@@ -1,0 +1,211 @@
+WHEN ROTATION HELPS AND RETRIEVAL BREAKS
+How two models can score 99% and rely on different clues
+
+Xenonostra’  |  21 December 2026  |  Revised research note
+Synthetic experiments · Version 2
+
+THE IDEA IN PLAIN LANGUAGE
+
+Imagine a game with a marker on five spaces arranged in a circle. You get a reference card with three instructions.
+
+    A    Move forward one space
+    B    Stay where you are
+    C    Move backward one space
+
+The letters get reassigned each game. You hear “A” and have to move the marker. You could read line A. You could also read B and C and work out what A must say, because the card always contains each instruction exactly once.
+
+Now print line B seven more times on the card. You still hear “A” just once. The right move has not changed. A model that gives extra weight to repeated text, however, may now get the answer wrong.
+
+We trained small networks to play this game for six moves. When we tested them for 24 moves, two groups of models using rotations both averaged more than 99% accuracy on the original cards. With one randomly chosen line printed eight times in total, one group still averaged 87%. The other fell to 20%, the score expected from guessing among five positions.
+
+We started with a question about complex numbers. Could a small network track its place better if it could rotate parts of its memory, much as a hand turns on a clock? The answer depended on the game. The more revealing result was that a network could keep track of a long sequence while relying on a fragile way of looking up each move.
+
+1   What we tested and what changed our minds
+
+We tested two ideas. First, we let the command read from memory control how much each pair of numbers in the hidden state rotated. Second, we let a separate signal measuring how far the model’s attention moved adjust that rotation. We used attention change as a narrow proxy for reorientation. We did not measure human attention.
+
+The extra signal failed our main test. Content-controlled rotation helped on the circle, but a more flexible real-valued update performed better on a task where order mattered. We then investigated why models with similar scores behaved so differently when an entry was duplicated.
+
+The retrieval analysis was exploratory. After seeing the split in the first group of runs, we checked it on a second set of training seeds. We distinguish those results from the original architectural comparison below.
+
+2   What earlier research already established
+
+The broad problem is familiar. D’Amour et al. [1] describe how models with similar test performance can behave differently when conditions change. Singh et al. [2, Appendix G, Figure 15] report a particularly relevant example. In a two-label setting, a network could combine both labels and subtract the incorrect one. They called this anti-induction. Our three-command table also permits inference by elimination, because the set of commands is fixed. The two settings differ, and we have not identified their exact circuit in our models.
+
+The architectural ideas also have precedents. GateLoop [3] and SPARC [4] use input-dependent recurrent transitions. Selective RoPE [5] tests input-dependent rotations on tasks including retrieval and state tracking. Rotate the Loop [6, Appendix A.4] studies rotation across recurrent depth and proposes making the angle depend on the token. Our decoder receives a new cue on each pass, so this experiment cannot establish that more passes on an unchanged prompt would help.
+
+Du and Chen [7] formalize how to keep the contribution of identical copies unchanged. Park [8] studies where counting copies stops being sufficient. Saponati et al. [9] study symmetry in attention initialization. Our proposed contribution is a comparison of these effects in one controlled task. We make no claim that this combination is the first of its kind.
+
+3   What the models read
+
+Each game starts from a supplied position, with positions numbered 0 through 4. A reference table assigns the three commands to three labels in a uniformly random order. It stays fixed for that game. The model receives a random label at every move. Accuracy at step 24 means predicting the correct position after that move. An earlier error can be reversed later. Each reported percentage for a group is the mean of the individual models’ scores.
+
+In the cycle task, the commands move forward, move backward or stay still. In the swap task, the third command instead exchanges 0 and 1 while leaving 2, 3 and 4 alone. From 0, moving forward and then swapping ends at 0. Swapping and then moving forward ends at 2. These operations do not commute.
+
+The table contains a mathematical shortcut. Let v* denote the vector of the requested command and S the sum of the three command vectors. Let α be the attention weight on the requested entry. In a simplified case, the two other entries each receive weight β = (1 − α)/2. Their weighted average with the requested entry is
+
+    m = α v* + β(S − v*) = β S + (α − β) v*.
+
+The assignment of commands changes, but S stays fixed. For a fixed α other than 1/3, we can recover v* from m. If α = 0, then v* = S − 2m. Even a model that reads only the other two entries can, in principle, recover the requested command. At α = 1/3 the average carries no information about which label was requested. The equation shows what is possible. The trained models use variable weights and may implement other computations.
+
+4   The test that separated the groups
+
+Each training seed sets the initial weights and the sequence of examples. The same seed lets us compare two architectures on matching data. We use “ordinary” for a model with no rotation and “original table” for a table with no repeated rows.
+
+For each trained model, we measured the mean attention weight on the requested label over 48 ordinary steps. We grouped models above and below 50% after inspecting the results. For the small content-controlled rotation models, every low-attention model assigned at most 12.3% on average to the requested entry. Every high-attention model assigned at least 99.3%. The split is descriptive. We did not randomly assign models to these groups.
+
+We then chose one of the three rows uniformly for each game and added seven identical copies. We kept the same starting position, cues and correct answers. We still scored the position at move 24. Only the printed table changed.
+
+Cycle game · Content-controlled rotation · Accuracy at move 24
+
+Group                         Models     Original      One row ×8
+First seeds, low attention         8       99.66%          19.76%
+First seeds, high attention        4       99.49%          91.87%
+New seeds, low attention           6       99.54%          20.99%
+New seeds, high attention          6       99.31%          84.05%
+
+Other ways of updating memory also produced a split. We pooled the original and fresh seeds, giving equal weight to each trained model. The following table reanalyzes existing runs. It adds no new training runs.
+
+Update and group              Models     Original      One row ×8
+Rotation, low attention           14       99.61%          20.29%
+Rotation, high attention          10       99.38%          87.18%
+Ordinary, low attention           14       78.80%          19.82%
+Ordinary, high attention          10       97.01%          95.84%
+Real 2 × 2, low attention         14       99.50%          20.20%
+Real 2 × 2, high attention        10       98.27%          92.30%
+
+An important qualification follows. The ordinary and rotation models fell into the same attention group for every paired cycle seed. In the low-attention group, rotation raised ordinary-table accuracy from 78.80% to 99.61%, yet both models fell to about 20% after duplication. In the high-attention group, the ordinary model handled duplication better. A gain on the original task can therefore exaggerate the practical benefit of rotation.
+
+5   Testing the explanation
+
+Attention weights alone cannot tell us how the model reached an answer. We intervened on the first move, before any earlier error could accumulate. We forced the network to read either the requested entry alone or the other two entries equally. The rest of the network stayed unchanged.
+
+Pooled cycle rotation models · First-move accuracy
+
+Group                   Read requested row only     Read other two only
+Low attention                            37.74%                  91.78%
+High attention                          100.00%                  33.81%
+
+In another check we allowed commands to recur under different labels. On the 315 possible one-move cases that violate the original one-of-each rule, the pooled low-attention rotation models averaged 6.08% and the high-attention models averaged 100%. The interventions support different retrieval strategies. They leave open the precise internal calculation and may force the model into unfamiliar states.
+
+Why the duplicate correction works
+
+Following the weighting principle in [7], if a key with score ℓ has k identical copies, its contribution to the softmax denominator becomes k exp(ℓ). Subtracting log k from each copy’s score restores exp(ℓ) for the group. The weighted value also returns to its original value when all copies are identical. For a fixed duplication pattern, the absolute attention changes of the k copies sum to the original absolute change, preserving our shift statistic too. The same reasoning then applies at every loop by induction. This requires known duplicate groups and identical keys and values. It does not address approximate semantic duplication.
+
+This correction restored the original step-24 accuracy for every main width-12 content-rotation fit on both tasks. In the main cycle condition the mean moved from 99.60% to 43.80% after duplication and back to 99.60% after correction. The correction restores the original input statistics. It cannot show that the model learned the intended rule.
+
+6   Can the starting weights influence retrieval?
+
+The ranges in brackets are descriptive 95% intervals for differences between paired training seeds.
+
+A follow-up test resampled all three commands independently with probability 0.2 per training example. In the content-rotation model this raised cycle performance with duplicates from 43.80% to 52.68% but cut ordinary accuracy from 99.60% to 88.32%. Keeping the optimizer budget fixed during a harder task can affect convergence. This was no general fix.
+
+We then used 12 fresh seeds to compare the original initialization to a single change. The key projection started as a copy of the query projection. Each learned independently thereafter. The label embedding is shared between query and key, so this biases initial attention toward matching labels. It adds no inference parameters.
+
+Width-12 content-controlled rotation, 24 steps, same fresh seeds
+
+Initialization              Cycle      Repeated cycle      Swap      Repeated swap
+Independent                99.42%           52.52%        88.37%          62.87%
+Initially identical        98.90%           83.54%        91.93%          88.63%
+
+The repeated-entry gains were 31.02 points [6.65, 55.38] on the cycle and 25.76 [3.15, 48.37] on the swap. The corresponding medians were 24.63 and 4.20 points. A few large changes drive much of the mean, especially on the swap. Eleven of twelve aligned fits placed most attention on the cued label on each task. The initialization did not guarantee correct retrieval. The aligned ordinary model scored 88.68% on the repeated cycle and the aligned 2 × 2 model scored 96.18%. Rotation was not the top performer under this stress.
+
+7   Where rotation helped
+
+The cycle has a compact exact solution. Represent position j by exp(2πij/5). Multiplication by exp(±2πi/5) moves one step. Multiplication by 1 leaves the position unchanged. Products of fixed planar rotations on the same coordinate pairs commute. They cannot by themselves express the order sensitivity of the swap game. Our full decoder also has state-dependent attention, additive writes, normalization and a nonlinear network. The commutativity argument does not limit the entire model.
+
+One development seed exposed ceiling accuracy on short sequences. We then recorded the main comparison in the experiment archive before the main sweep. At width 12, we required phase with the shift signal to outperform both phase without it and an equally sized real gate with the same shift signal on both 24-step tasks. It failed that test.
+
+We trained on six steps, supervising every step with cross-entropy. Each fit used 400 AdamW updates at learning rate 0.003, weight decay 0.01, batch size 64 and gradient clipping at norm 1. We used the final checkpoint for every run. The MLP has twice the hidden width and a GELU activation. Training streams, common initial parameters and test paths are paired within a seed and width. Each main configuration uses 12 training seeds with 2,048 test paths per seed. The retrieval subgroups and exhaustive one-step checks use the counts given separately. Seed differences are the units of uncertainty. The intervals throughout are descriptive paired 95% t intervals without multiple-comparison correction.
+
+Mean final-position accuracy at step 24 in the main sweep
+
+Update                         Parameters      Cycle       Swap
+Ordinary residual                   1,433      85.66%     84.95%
+Learned fixed rotation              1,445      85.68%     88.75%
+Content-dependent addition          1,517      86.43%     85.17%
+Content-dependent real gate         1,517      94.75%     88.05%
+Content-dependent rotation          1,517      99.60%     91.20%
+Real gate with attention shift      1,523      95.47%     89.94%
+Rotation with attention shift       1,523      99.48%     88.67%
+Learned real 2 × 2 update           1,751      99.54%     98.23%
+
+Let u be the learned control vector computed from the retrieved content, with the shift signal included only in the designated variants. The real gate multiplies paired coordinates by 1 + tanh(u) and 1 − tanh(u) after retention. The addition control writes (u, −u) after retention. The matrix control predicts four entries of a residual 2 × 2 matrix per pair, allowing more freedom and using more parameters. An ordinary residual skips the retention factor. Fixed rotation learns one angle per pair, independent of content. All variants receive the same cues.
+
+The attention-shift term changed accuracy relative to content-only rotation by −0.12 percentage points on the cycle [−0.35, +0.11] and −2.53 on the swap [−10.26, +5.20]. The latter interval is wide. Two weak seeds hurt the swap mean. All runs remain in the analysis.
+
+We also intervened after training. Reassigning the whole angle vector of the content-only model to another example in the batch cost 79.97 points on the cycle and 71.56 on the swap. Reassigning just the shift signal in the shift model cost 0.02 and 0.58 points respectively. Zeroing the shift instead cost 1.21 and 6.58 points. Removing a signal also removes its mean offset. The shuffling test better isolates whether the particular example’s signal matters. These interventions show dependence of a trained system on an internal signal. They do not prove that no other architecture can solve the task.
+
+At step 24, content-controlled rotation exceeded its equal-size real gate by 4.85 points on the cycle [1.84, 7.87]. On the swap the difference was 3.15 points [−4.78, 11.09]. The larger 2 × 2 model beat rotation by 7.04 points on the swap [1.04, 13.03]. A separate width-24 ordinary model used 5,165 parameters and scored 99.74% on the cycle and 96.02% on the swap. The 1,517-parameter rotation model used 70.6% fewer parameters than that wider reference, but at equal width it used 84 more than the ordinary model. We did not establish statistical equivalence, a minimal width or a general compression ratio.
+
+The comparison with the wider model also varied with test depth. At step 48 the main small rotation model scored 96.40%, compared with 98.91% for the wider ordinary model. At width 24 most variants approached the ceiling at step 24. A larger experiment would need harder tests.
+
+Fewer parameters did not make inference faster. In the archived environment, median times for 24 steps on a batch of 64 were 2.56 ms for the small ordinary model, 2.68 ms for the wider ordinary model, 3.71 ms for small content-controlled rotation and 3.98 ms for small rotation with shift. We timed a single CPU thread with eager PyTorch, five warmups and 35 interleaved repetitions per configuration. Small tensor dispatch costs matter here. We did not benchmark optimized GPU kernels. At fixed width and memory size, all models still take one recurrent update per instruction.
+
+On the new, independently initialized seeds, content rotation again beat the small ordinary model on the clean cycle by 12.30 points [2.96, 21.65]. Adding the shift term changed the cycle score by −3.38 points [−10.81, 4.05] and the swap score by +0.34 [−0.83, 1.51]. We found no reliable additional benefit from that signal.
+
+8   Technical details
+
+We train a shared one-query cross-attention decoder. A learned embedding encodes the supplied starting position. At each loop the decoder sees a new cue. The next step uses its own continuous hidden state, with no true intermediate answer supplied. This design couples recurrent depth to the number of instructions. It does not test repeated reflection on an unchanged prompt.
+
+The query combines the cue embedding with 0.2 times the previous hidden state. Learned key projections act on table labels and learned value projections act on commands. Let w_t be the softmax attention vector and m_t the output projection of the weighted values. Pair the first and second halves of a real hidden vector into complex coordinates, z_j = h_j + i h_(j+d/2). We compute the content-controlled update as follows.
+
+    φ_t = W m_t + b
+    c_t = ρ ⊙ exp(i φ_t) ⊙ z_(t−1)
+    r_t = unpack(c_t) + m_t
+    h_t = LayerNorm₂(r_t + MLP(LayerNorm₁(r_t)))
+
+The symbol ⊙ denotes elementwise multiplication. The learned retention ρ is the sigmoid of a parameter per pair, initialized at sigmoid(2.2). Each phase starts at zero. Multiplication by exp(iφ) takes (a,b) to (a cos φ − b sin φ, a sin φ + b cos φ). We verified this implementation against native complex arithmetic. The rest of the network uses real values. Twelve real coordinates supply six complex pairs, with no extra storage dimensions.
+
+We defined the attention-shift variable s and adjusted the phase as follows.
+
+    s₁ = 0
+    s_t = ½ Σ_j |w_(t,j) − w_(t−1,j)|
+    φ_t = W m_t + b + v s_t
+
+This is the total variation distance between consecutive attention distributions. The model learns the vector v. A change in attention can reflect a cue change, a mistake or a shift among equivalent copies. This quantity is a modeling choice. No neural or behavioral measurements enter the test.
+
+The study includes 384 main fits, 144 mixed-training fits and 240 fresh-seed fits. We excluded 12 development fits. The 768 reported fits share seeds across conditions. They are not independent replications. We used a small recurrent cross-attention decoder and two synthetic tasks. We did not train a language model or test general intelligence, biological cognition or a change in the order of computational complexity.
+
+9   What the evidence supports
+
+We found a task on which learning to rotate a small state improved long-sequence accuracy while a weakness in retrieval went undetected. Changing the reference table exposed that weakness across several architectures. The original salience hypothesis did not survive the comparison.
+
+The next experiment should separate two questions. Can a model find the right entry when the other entries no longer reveal it? Once it can, does rotation still help it keep track of the moves? A useful design would train with independently selected commands, vary table size and repetition separately, verify retrieval on unseen tables, and compare models at matched latency as well as matched parameter counts.
+
+Until then, the strongest practical lesson is about evaluation. Ask the same question after changing a detail that should leave the answer unchanged. A longer test alone may never reveal what the model relied on.
+
+References
+
+[1] A. D’Amour et al. (2022). Underspecification Presents Challenges for Credibility in Modern Machine Learning. Journal of Machine Learning Research, 23(226), 1–61.
+https://jmlr.org/papers/v23/20-1335.html
+
+[2] A. K. Singh et al. (2024). What needs to go right for an induction head? A mechanistic study of in-context learning circuits and their formation. ICML, PMLR 235, 45637–45662. See Appendix G, Figure 15.
+https://proceedings.mlr.press/v235/singh24c.html
+
+[3] T. Katsch (2023, revised 2024). GateLoop: Fully Data-Controlled Linear Recurrence for Sequence Modeling.
+https://arxiv.org/abs/2311.01927
+
+[4] W. Wang et al. (2026). Shared Phase and Retention Control for Efficient Adaptive Spectral Recurrence.
+https://arxiv.org/abs/2609.39082
+
+[5] S. Movahedi et al. (2025, revised 2026). Selective Rotary Position Embedding.
+https://arxiv.org/abs/2511.17388
+
+[6] A. Zemtsov et al. (2026). Rotate the Loop: Blockwise Conformality for Looped Transformers. See Appendix A.4.
+https://arxiv.org/abs/2610.14030
+
+[7] Y. Du and S. Chen (2026). Refinement Symmetry in Multimodal Transformers. See Equation 1 and Proposition 1.
+https://arxiv.org/abs/2609.32669
+
+[8] H. Park (2026). Beyond Deduplication: Sharp Retrieval Limits for Attention with Correlated Distractors.
+https://arxiv.org/abs/2610.34682
+
+[9] M. Saponati et al. (2025). The underlying structures of self-attention: symmetry, directionality, and emergent dynamics in Transformer training.
+https://arxiv.org/abs/2502.10927
+
+Reproduction and revision history
+
+The companion archive Xenonostra_Adaptive_Phase_Experiments.zip contains the original draft, code, saved weights, figure and results. This revision adds prior work and a pooled analysis of those same results. No models were retrained for the revision.
+
+To reproduce the pooled tables from runs.csv, select experiment equal to main or fresh, width 12 and task ring. Group each mode separately by whether attention exceeds 0.5. For phase, plain and matrix, average the columns 24 and copies_24 within each group. For phase, also average only_1, exclude_1 and nonperm_one. Multiply the means by 100. The paired duplication analysis uses identical games in copies_24. The separate repeat_24 measure uses a different sampling stream.
