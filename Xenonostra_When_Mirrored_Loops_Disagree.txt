@@ -1,0 +1,133 @@
+9,170 Different Decisions. Only 47 Different Answers.
+
+Can a neural network tell when to change strategy by tracking how its two views of a problem drift apart?
+
+By Xenonostra’
+A human–AI research note · December 24, 2026
+
+We gave a small neural network a choice. It could keep looking at a bag of cards as a whole, or give each team its own attention head.
+
+Then we changed what the network knew when it made that choice.
+
+One version could see how confident its combined prediction was and how much its two branches disagreed at that moment. The other could also see how their disagreement had changed over three rounds.
+
+Across 32,768 test problems, the second version chose a different calculation 9,170 times.
+
+Only 47 final answers changed. Twenty-one mistakes were fixed. Twenty-six new ones appeared.
+
+We had expected the history of disagreement to help. To understand why that expectation was so tempting, it helps to start with a different puzzle.
+
+The missing link
+
+Imagine a map with two sets of arrows. You know where a journey starts and ends. You need to identify the missing stop in the middle.
+
+The map is noisy. Some arrows are hard to read. But there is one useful rule. In each table of arrows, every location appears exactly once as a source and once as a destination. If two arrows seem to point to the same place, the rest of the map can help resolve the ambiguity.
+
+We gave two branches of a small looped transformer the same problem. They shared their learned weights. One branch saw the original map. The other saw the arrows reversed, the two tables exchanged and the endpoints swapped.
+
+The middle stop stays the same under that reflection. That gave both branches a common set of eight possible answers.
+
+We let the branches work for three rounds. For the last two rounds, the model could continue normally or reweight the entire map using the one-to-one rule. We supplied both operations. A small neural network learned when to switch.
+
+The appealing hypothesis
+
+Consider two hypothetical problems. In the first, the branches’ disagreement goes from 0.10 to 0.20 to 0.30. In the second, it goes from 0.50 to 0.40 to 0.30.
+
+The final reading is identical. One pair is moving apart. The other is converging. Should we spend our limited budget checking the first problem?
+
+We measured disagreement D by taking the absolute difference between the two probabilities for each candidate, adding those differences and dividing by two. This is called total variation distance. It runs from zero for identical distributions to one for distributions with no overlap.
+
+For confidence, we averaged the branches’ raw scores, converted them to probabilities and took the largest. Our decision network received one minus that confidence.
+
+We tested two additional quantities.
+
+Latest change = D₃ − D₂
+
+Change in that change = D₃ − 2D₂ + D₁
+
+These are just three observations written in another form. Given the latest value and both differences, we can recover all three readings. We also trained a version that received the original readings directly.
+
+A six-point lead that nearly disappeared
+
+For this analysis we ran both calculations on every test problem. Checking the one-to-one rule improved accuracy by an average of 9.42 percentage points on problems where disagreement rose between rounds two and three. Where disagreement fell, the improvement was 3.45 points.
+
+That 5.97-point gap appeared to support our hypothesis. It had the same sign in all 16 training runs.
+
+Then we asked what else differed between those groups. The rising-disagreement cases tended to have lower confidence and greater disagreement at the moment of decision. A model that could see only the present already had a way to recognize many of them.
+
+We grouped cases with similar current confidence and disagreement, compared rising and falling cases inside each group, and gave more weight to groups with good representation on both sides.
+
+The gap shrank to 0.18 percentage points. Grouping changes which cases get the most weight, so this comparison is descriptive.
+
+On another 131,072 fresh problems, the smaller gap appeared again. There was a modest association worth investigating. The remaining question was whether a model could use it to pick better cases.
+
+The budget test
+
+We trained the decision network on the consequences of switching. It earned +1 when a switch repaired a mistake, −1 when it spoiled a correct answer, and zero otherwise. The network saw those outcomes during training. On test problems, it had to decide before seeing the answer.
+
+Every adaptive rule could switch exactly one quarter of the cases. Each had the same three preliminary rounds and the same two remaining rounds.
+
+We trained eight mirrored models and repeated the experiment with eight more. Before training, we set a practical target of at least a tenth of a percentage point of improvement in both groups, with uncertainty intervals above zero. Each received 16,384 new test problems, for a total of 262,144. Here is the accuracy of each decision rule.
+
+Current confidence alone — 93.358%
+Current confidence and disagreement — 93.354%
+Add the latest change in disagreement — 93.353%
+Add both changes — 93.348%
+Use all three original disagreement readings with current confidence — 93.354%
+
+Using both changes cost 20 correct answers in the first eight runs and gained five in the repeat. Across all 16 runs, the difference from the current snapshot was −0.006 percentage points. A descriptive 95% interval from resampling the paired runs extended from −0.016 to +0.005 points.
+
+We also gave a decision network the direction of change explicitly. On the fresh problems, it gained 0.005 points over the snapshot. That difference was too small to distinguish reliably from run-to-run variation.
+
+The history changed which problems got checked 3,100 times. Of the 239 answers that changed, 109 became correct and 124 became incorrect. The remaining six went from one wrong answer to another.
+
+The alternative operation itself was valuable. Continuing normally on every problem scored 87.046%. Applying the one-to-one rule everywhere scored 93.848%, at four times the number of checks allowed in our budget test. Confidence alone captured much of that benefit.
+
+A second way to change course
+
+We also let the model request a fresh noisy reading of the map. That supplied new evidence and had a different cost. We evaluated it separately.
+
+With the same one-quarter budget, current confidence and disagreement reached 94.577%. Adding the history reached 94.573%. Giving both confidence and disagreement a three-round history showed no clear advantage over confidence history alone.
+
+Back to the cards
+
+The card experiment used a different kind of mirror. We flipped the signs of alternating internal coordinates before and after the second branch’s shared calculation. We trained on 12 cards and tested on 24. Each color earned two points for a card on the requested team and lost one for a card on the other team. The model had to identify the winning color.
+
+With the same one-quarter switch rate, the current snapshot scored 99.124% and the history scored 99.109%. Staying with ordinary attention throughout scored 99.152%.
+
+That brings us back to those 9,170 changed decisions. The two available calculations usually produced the same answer. Across the entire test set, only 62 errors made by the ordinary calculation could be repaired by splitting the teams. An earlier, less accurate version of the model left more room for improvement. History still gave no clear advantage.
+
+What we think is worth keeping
+
+A change in disagreement can identify a group that benefits from a second look. A decision rule faces a harder test. It has to find a better use for the next available check than a simpler rule would have found.
+
+The difference matters when evaluating an adaptive system. Count the cases where the strategy changed. Then count how many answers changed. Finally, count repairs and new mistakes separately.
+
+Our most useful result was the distance between those three numbers.
+
+Where this fits
+
+Other researchers have already used changes in uncertainty to decide when to retrieve information [1] and persistent disagreement to trigger a rewrite of a problem [2]. Work on looped transformers has also shown why simple confidence measures deserve a place beside learned stopping rules [3]. Related studies have used early entropy trends to choose a reasoning mode [4] and trained models to estimate whether an intervention will help [5].
+
+Our narrower question was whether tracking disagreement between two mirrored branches improved a decision made at a fixed round, with the number of interventions held constant. These experiments gave us little reason to prefer that extra history.
+
+The limits are important. We tested small recurrent attention networks on synthetic problems, with two deliberately chosen ways to construct a mirror. Three readings give us just one second difference. The models chose among operations we supplied. We did not test free-form language reasoning, autonomous invention of strategies or wall-clock savings.
+
+The next experiment we would run asks whether disagreement can point to a particular piece of missing evidence. If two branches disagree about which arrow is unreliable, asking for a clearer view of that arrow may be a better use of a check than reading the whole map again.
+
+References
+
+[1] Bo Li and colleagues. Modeling Uncertainty Trends for Timely Retrieval in Dynamic RAG. AAAI, 2026.
+https://doi.org/10.1609/aaai.v40i37.40418
+
+[2] Zhimin Lin and colleagues. When to Vote, When to Rewrite: Answer Stability Guides Test-Time Scaling. Preprint, 2026.
+https://arxiv.org/abs/2604.26644
+
+[3] Andrei Cristian Popescu, Haitz Sáez de Ocáriz Borde and Pietro Liò. Adaptive Depth in Looped Transformers: Diagnosing Learned Halting Gates and Trajectory Readouts. Preprint, 2026.
+https://arxiv.org/abs/2607.20519
+
+[4] Wei Xia and colleagues. When Should LLMs Reason? Adaptive Inference Routing via Entropy Dynamics. Preprint, 2026.
+https://arxiv.org/abs/2605.22873
+
+[5] Ziming Li and colleagues. Same Signal, Opposite Meaning: Direction-Informed Adaptive Learning for LLM Agents. Preprint, 2026.
+https://arxiv.org/abs/2605.06908

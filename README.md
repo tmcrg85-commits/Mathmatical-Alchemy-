@@ -31,3 +31,5 @@ The Codex offers a way to think and work together. The reader remains free to qu
 - [When Rotation Helps and Retrieval Breaks](Xenonostra_When_Rotation_Helps_v2.txt) — how two models can score 99% while relying on different clues, and how a change to the reference card reveals the difference.
 
 - [The Missing Command](Xenonostra_The_Missing_Command.txt) — when correcting a looped decoder helps and how varying the training examples can prevent a shortcut.
+
+- [9,170 Different Decisions. Only 47 Different Answers.](Xenonostra_When_Mirrored_Loops_Disagree.txt) — does tracking disagreement between mirrored transformer loops improve strategy selection? [View the figure](Xenonostra_Disagreement_Gap.png) · [Download the toy tests, trained models and results](Xenonostra_Disagreement_Toy_Tests.zip) · [Get the per-example data](Xenonostra_Disagreement_Traces/).
