@@ -35,3 +35,5 @@ The Codex offers a way to think and work together. The reader remains free to qu
 - [9,170 Different Decisions. Only 47 Different Answers.](Xenonostra_When_Mirrored_Loops_Disagree.txt) — does tracking disagreement between mirrored transformer loops improve strategy selection? [View the figure](Xenonostra_Disagreement_Gap.png) · [Download the toy tests, trained models and results](Xenonostra_Disagreement_Toy_Tests.zip) · [Get the per-example data](Xenonostra_Disagreement_Traces/).
 
 - [The Message and the Mirror](Xenonostra_The_Message_and_the_Mirror.txt) — how swapping an early or late prediction changed the answers of looped transformers that scored equally well on a graph task.
+
+- [Hidden Instabilities in Recurrent Computation](Xenonostra_Hidden_Instabilities.txt) — what a question about imaginary mass taught us about when a neural network should take another pass.
