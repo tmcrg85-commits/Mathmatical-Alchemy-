@@ -1,0 +1,175 @@
+The Message and the Mirror
+
+Two looped transformers got every answer right. A small change inside them revealed how differently they used the same information.
+
+By Xenonostra’
+
+On one of our test graphs, a red arrow led from A to B. A blue arrow led from A to C.
+
+We’ve given the nodes letters and the arrows colors to make the example easier to follow. The models saw numbers.
+
+We hid the color of the arrow, supplied two clues that encoded red, and asked where the arrow led. Two small transformers answered B. When we gave them the clues for blue, both answered C.
+
+Then we did something the models had never encountered during training.
+
+We kept the red clues in place. Inside each model, we replaced two messages with the ones that same model had produced while solving the blue version.
+
+One model changed its answer to C. The other stuck with B.
+
+Both had scored 100% on all 27,648 unmodified questions in this test. Their scores gave us no reason to expect them to disagree.
+
+We got to that experiment by thinking about a spaceship.
+
+A sketch at 99% of the speed of light
+
+Imagine a spaceship traveling at 99% of the speed of light. Pick a moment on its journey and draw the light cones around that event. Which past events could have influenced it? Which future events could it influence?
+
+Now put a token at the center of the sketch.
+
+On one side, imagine several possible continuations of a sequence. On the other, imagine several possible histories that could explain the information still available to the model.
+
+There’s an important difference between these pictures. The familiar 45-degree lines on a spacetime diagram mark a causal boundary when the axes use matching units. Our sketch gave us no reason to expect uncertainty in a neural network to spread at a fixed speed.
+
+There was also a problem with the past. If a model can read every earlier token, what exactly is uncertain about it?
+
+So we erased one.
+
+The missing symbol
+
+In an earlier text experiment, predicting a missing character alongside the next one helped most clearly when the missing character was a space. We wondered whether reconstructing a symbol that connects things might be especially useful.
+
+Consider the calculation 7 × 2. We want the last digit of the result.
+
+In one version, we hide the operation. The model sees the equivalent of 7 ? 2.
+
+In the other, we hide the second number. It sees 7 × ?.
+
+The answer is 4 either way. We can now change what’s missing while keeping the underlying calculation and its answer fixed.
+
+We did the same thing with three-node graphs. Sometimes we hid which arrow to follow. Sometimes we hid where to start.
+
+In every version, two visible clues encoded the missing symbol. Add the clues and take the remainder after dividing by three. In the opening example, 0 and 0 encoded red. The pair 2 and 2 encoded blue, because 4 leaves a remainder of 1.
+
+That choice made the missing information recoverable. It also set a limit on what we could claim. We had designed the code and told the model which kind of symbol was missing. Discovering a relationship in ordinary language is a harder problem.
+
+What the mirror contributed
+
+Each transformer had 19,192 trainable parameters and used the same processing block for up to three rounds. Two queries read the visible input. One tried to recover the missing symbol. The other tried to answer the question.
+
+After each of the first two rounds, the queries exchanged their predictions. A message contained probabilities over possible symbols. Neither query received the correct answer during testing.
+
+In the mirrored version, the two queries counted positions in opposite directions. In the ordinary version, they counted in the same direction.
+
+With all three rounds, both versions reached 100% accuracy on all four types of questions across our five initial training runs. To see where the designs differed, we gave every question one round and allowed only a quarter of them to continue through round three.
+
+Under that constraint, the mirrored model got 40.62% of the missing-operator problems right. A model trained to predict two successive calculation results got 20.37%.
+
+But we had changed two things at once. We had reversed the position convention and given one query a different job.
+
+When we kept the reconstruction job and used ordinary positions, accuracy reached 40.09%. On missing graph labels, the mirrored and ordinary versions scored 83.89% and 83.79%. Across five matched training runs, we found no reliable advantage from reversing positions. We also found no consistent extra benefit for missing relationships over missing values.
+
+Then we checked what “reflection” actually meant inside our code.
+
+The model used each position as an address in a learned table. We could rename the addresses and move the stored vectors along with them. As long as the queries continued to share the same entries, every lookup returned exactly what it had before.
+
+We removed the reflection calculation that way. Across 552,960 evaluations counting repeated training runs, every predicted probability stayed identical through all three rounds.
+
+That exact result applies to this implementation. The separately trained ordinary model shared more table entries between queries. Its similarity in accuracy was an experimental finding. The equivalence under relabeling was a mathematical property of the lookup.
+
+When could a message still change the answer?
+
+We returned to the red and blue arrows.
+
+This time we tried every possible pair of clues for each graph and starting node. To measure how often an answer followed a replacement, we counted only swaps where the two arrows led to different destinations. Otherwise, the final answer couldn’t tell us which arrow the model had followed.
+
+For each of ten mirrored models, that gave us 112,194 comparisons. Many shared the same underlying graph.
+
+When we replaced only the first message to the answering query, the model chose the replacement’s destination 98.15% of the time, on average.
+
+When we replaced only the second message, that figure fell to 0.26%.
+
+When we replaced both, it rose to 99.06%.
+
+The ordinary models showed a similar pattern. The first message redirected the answer 86.62% of the time. The second did so 0.91% of the time. Replacing both gave an average of 88.04%.
+
+The two ordinary models from the opening illustrate how much those averages can hide. When we replaced both messages, one followed the other destination in every eligible comparison. The other followed it just 2.48% of the time. That extreme result didn’t recur in five additional training runs.
+
+We also tried changing the clues while preserving the encoded color. When we replaced both messages this way, the mirrored models kept their original answers in every case. The ordinary models kept theirs 99.25% of the time.
+
+The timing result raised an obvious objection. The first message had an extra round to do its work.
+
+So we checked each answer immediately after the round that received the replacement. We kept cases the model had solved correctly at both stages before intervention. The mirrored models followed the early replacement 98.90% of the time and the late one 0.26%.
+
+By the time the second message arrived, the model had usually solved the problem. A later message could still affect confidence without changing the chosen destination.
+
+What would you do with 50 extra rounds?
+
+Suppose you have 100 questions. Each gets one round, and you have 50 rounds left to spend.
+
+You could give 25 questions two more rounds each. Or you could give 50 questions one more round each.
+
+We had been doing the first. The message experiment gave us a reason to try the second.
+
+We kept the trained models and the ranking of questions fixed. A selector trained on separate examples had used the first round’s predictions to estimate which questions would benefit from more work.
+
+Here’s how the mirrored models’ average accuracy changed when we spread those extra rounds across twice as many questions.
+
+Missing arithmetic operator — 40.62% to 62.80%
+
+Missing arithmetic operand — 41.01% to 63.08%
+
+Missing graph edge label — 83.89% to 95.58%
+
+Missing graph starting node — 85.05% to 96.30%
+
+The revised schedule helped in all four conditions across all five training runs. Ordinary reconstruction benefited about as much. The model trained to predict two successive arithmetic results saw a small decline on average.
+
+We counted recurrent rounds, so these results say nothing directly about elapsed time or energy use. We also chose the revised schedule after inspecting the results and tested it on the same questions. That makes this an exploratory finding in need of a fresh test.
+
+What remains of the light cone?
+
+The most useful part of the original drawing was the dot in the middle. It gave us a place to ask what information could still influence the answer at that moment.
+
+Our experiment leaves two explanations open. Perhaps these models give the first message special weight. Or perhaps the first message mattered because it arrived while the problem was still unsolved.
+
+We can separate those explanations by delaying one indispensable clue. Give the model a longer graph to navigate, hold back the clue until a later round, and repeat the message swaps on new examples.
+
+If the most influential message moves with the clue, we’ll have evidence that the timing depends on when the information becomes useful. If the first message keeps dominating even when it lacks the clue, we’ll have to look more closely at how the model learned to use its rounds.
+
+That’s the question we’d put at the center of the next sketch.
+
+Experiment notes
+
+We trained 60 small transformers in total. The initial comparison covered four designs, two tasks and five training runs per combination. Ten more models provided a stronger forward-prediction comparison. Another ten repeated the graph interventions with new training seeds.
+
+Each task used 1,024 previously unseen test tables with 27 related cases per table. Each case appeared in two versions, giving 110,592 input presentations across both tasks before repetitions across models. In the opening example, the model trained with random seed 17 kept B and the model trained with seed 43 switched to C. The red and blue examples were entries 81 and 92 in the graph edge-label test, counting from zero.
+
+The stronger forward comparison matched how the mirrored queries shared position vectors and gave the two outputs separate label ranges. It reached 27.46% on missing operators and 79.47% on missing edge labels under the original schedule. Predicting a second result can still be harder than recovering a symbol with three possible values.
+
+Prior work and further reading
+
+Predicting in both directions, masking relationships, swapping internal representations and adapting the number of processing rounds all have precedents. Our contribution here is the combination of paired questions, a direct check of the position encoding and a test of when the exchanged predictions changed the answer.
+
+Hu et al. — The Belief State Transformer
+https://arxiv.org/abs/2410.23506
+
+Nolte et al. — Transformers Can Navigate Mazes With Multi-Step Prediction
+https://arxiv.org/abs/2412.05117
+
+Cheng et al. — FORTAP, on learning numerical reasoning from spreadsheet formulas
+https://aclanthology.org/2022.acl-long.82/
+
+Han and Shareghi — Self-supervised Graph Masking Pre-training for Graph-to-Text Generation
+https://aclanthology.org/2022.emnlp-main.321/
+
+Geiger et al. — Causal Abstractions of Neural Networks
+https://proceedings.neurips.cc/paper/2021/hash/4f5c422f4d49a5a807eda27434231040-Abstract.html
+
+Liang et al. — Beyond the Training Horizon, on length generalization in looped transformers
+https://arxiv.org/abs/2609.33144
+
+Zhu et al. — Do Loops Count as Reasoning Steps?
+https://arxiv.org/abs/2612.25599
+
+Popescu et al. — Adaptive Depth in Looped Transformers, on learned stopping rules and intermediate predictions
+https://arxiv.org/abs/2607.20519
