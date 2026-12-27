@@ -1,0 +1,220 @@
+Hidden Instabilities in Recurrent Computation
+
+What a question about imaginary mass taught us about when a neural network should take another pass
+
+By Xenonostra’
+December 27, 2026
+
+
+The strongest amplification we measured in a neural network ended with a space.
+
+The network was reading a fragment of Charles Dickens’s A Tale of Two Cities. We had hidden one letter. Here is everything the model could see, with an underscore marking the gap.
+
+et temper w_s
+
+The model had two jobs. One part tried to recover the missing letter. The other tried to predict the character after the s. The two exchanged guesses, expressed as probabilities, and each got another chance to revise its answer.
+
+We made a tiny change to the first guess about the missing letter. We moved about 0.005 percentage points of probability from a quotation mark to the letter x. Both were long shots. We chose that pair because a mathematical search predicted an unusually strong response.
+
+Two rounds later, the change in the next-character distribution was 2.125 times as large as the disturbance we had introduced. The probability of a space had slipped from 45.080% to 45.069%.
+
+The model still chose a space. It had been right all along.
+
+That example captures the central difficulty of our experiment. We knew how to find a direction in which a small signal would grow. How could we tell whether following it would help?
+
+
+The question we borrowed from physics
+
+We started with a speculative question. Could something resembling imaginary mass be useful in computation?
+
+In certain scalar-field models, a negative mass squared describes an instability near the top of a potential. Small disturbances in some modes can grow. Physicists call this a tachyonic instability. [1]
+
+The part we wanted to borrow was the relationship between the shape of a system and the fate of a small disturbance. We made no assumption about particles, faster-than-light travel or a physical mass belonging to a token.
+
+Consider a loop choosing between two alternatives. Let q represent its current preference, with zero meaning a tie. Let β be a positive number controlling how strongly the loop feeds its preference back into itself.
+
+q′ = tanh(βq)
+
+When q is close to zero, the next preference is approximately βq. At β = 0.5, a small preference roughly halves on each pass. At β = 2, it roughly doubles at first.
+
+For this particular loop, we can write an energy function.
+
+E(q) = q²/2 − ln(cosh(βq))/β
+
+Its curvature at the tie is especially simple.
+
+E″(0) = 1 − β
+
+When β exceeds 1, the tie becomes unstable and two stable states emerge. A small initial preference can determine which one the loop reaches.
+
+There is a catch. For any positive β, tanh(βq) preserves the sign of q. If the loop starts on the wrong side, repeating the update alone will never correct it.
+
+Researchers have studied related transitions in bistable recurrent cells. The connection between symmetry, energy and attractor memory is also well established. [2, 3] Our question was whether controlling the timing of amplification could improve a decision when the system had noise to resist or new evidence to consider.
+
+
+A memory that forgets how sure it was
+
+Imagine hearing a witness say, “I think it was the blue car.” A minute later you remember “blue car” perfectly. Did you keep the “I think”?
+
+We simulated that distinction with a binary decision. A weak clue arrived first. A single number stored it through several noisy updates. A stronger clue arrived later, and the system had to combine the two.
+
+In one numerical calculation, a loop with gain 2 retained the correct sign 64.321% of the time after six updates. After 24 updates, the result was still 64.321% to three decimal places.
+
+Yet the information the stored number carried about the true answer fell from about 0.090 bits to 0.060 bits. By the end, reading the sign alone recovered almost all of what remained. The strength of the original evidence had largely disappeared.
+
+That led us to try a short period of amplification followed by a gentler period. Across 12 paired simulation runs and four unfamiliar combinations of delay and noise, the two-phase rule gained 0.035 percentage points over a constant gain when both stored the first clue at the same strength.
+
+Then we let the constant rule choose how strongly to store the first clue. We gave each approach 400 candidate settings and the same calibration options.
+
+The two-phase rule reached 85.130% accuracy. The fixed rule reached 85.138%. The paired 95% interval for the difference ran from −0.041 to +0.026 percentage points.
+
+A more consequential change came when we allowed the correct answer itself to switch between observations. We told the decision rule the true switch probability, 20%, so it could discount the old clue. Accuracy rose by 0.603 percentage points. The discount helped when the answer changed and hurt slightly when it stayed put.
+
+This is a familiar problem in evidence accumulation. How much weight should yesterday’s information carry when the world might have changed? [4] Our simulation supplied the odds of change. Learning those odds from experience remains an open problem for this system.
+
+
+Could instability find the spaces between words?
+
+Consider the letters “nowhere.” A reader can see “nowhere” or “now here.” A boundary decision can change the meaning of the whole sequence.
+
+We stripped three novels down to letters and asked a model to recover the boundaries between alphabetic runs. The labels included breaks caused by punctuation. The model could use letters on both sides of each possible break.
+
+We tested a rule that let uncertain boundary scores expand for five steps, then damped them for five more. A simpler competitor compared each score with its immediate neighbors.
+
+Across 901,999 possible breaks in Treasure Island, Frankenstein and The Adventures of Tom Sawyer, the two rules disagreed just 473 times.
+
+The expansion rule scored 89.559% on F1, a measure that balances finding real breaks against inserting false ones. Neighbor contrast scored 89.568%. A trained decision-tree ensemble reached 93.430% with the expansion signal and 93.472% with simple contrast.
+
+We also counted how many pieces a fixed vocabulary needed to encode the letter streams. Allowing pieces to cross any boundary gave the shortest encoding by construction. A tokenizer can save pieces that way while erasing distinctions a reader cares about. Testing the effect on a language model would require a separate experiment. Learned chunking and the limits of token count as a measure of quality are active research topics. [5, 6]
+
+
+A measurement that changed when the model stayed the same
+
+The simple two-choice loop gave us a precise measure of curvature. We wanted something similar for a transformer.
+
+Attention compares a query Q with a key K through a dot product. We tried using the spread of the keys, weighted by attention, to flag situations where a disturbance might grow.
+
+Then we changed the units.
+
+Q → cQ
+K → K/c
+
+The factors cancel in the dot product. The attention scores stay the same. The covariance of the keys, however, scales by 1/c². This is a special case of a known symmetry in transformers. [7]
+
+Doubling the queries and halving the keys eliminated all 12,829 positive flags in our check. Every model probability we checked remained identical.
+
+Changing the scale separately in two attention heads went further. If we had used our score to choose which examples deserved more computation, the rescaling would have replaced 2,447 of 4,608 selections.
+
+Over half the list changed because we changed units.
+
+We dropped that score as a measure of an intrinsic property and returned to a question we could test directly. If we change a message passing through the network, how much does the answer change?
+
+
+Finding the sensitive directions
+
+Each of our two queries assigned probabilities to 38 possible characters. That gives 703 distinct pairs per query, or 1,406 ways to choose a pair across the two queries.
+
+For each pair, we estimated how strongly the final next-character distribution would respond to moving a little probability between its members. We then moved probability between the members of the most sensitive pair and measured the response after two further rounds.
+
+We used total variation distance, half the sum of the absolute changes in probabilities. A response ratio above one meant the output distribution moved farther than the input message did.
+
+We sampled 384 passages and evaluated each with three models under two reading conditions. Across those 2,304 evaluations, we observed amplification in 103 cases when we searched for the most sensitive pair.
+
+When we tested the two leading candidates in each query and took the larger response, we saw amplification once. When we sharpened both distributions by a matched amount, we saw none.
+
+The first figure is 4.47%, with a conditional 95% interval of 3.39% to 5.56%. The Dickens fragment at the beginning of this paper was the largest response in that sample.
+
+The search had a built-in advantage. It could inspect 1,406 possibilities, and it selected the strongest response after examining the model. The result establishes that ordinary probes can miss sensitive directions. It gives no estimate of how often the network naturally follows them.
+
+We also don’t know whether those disturbances would keep growing. Temporary amplification over two rounds cannot establish that the network has an unstable equilibrium.
+
+
+Which guesses deserve a second look?
+
+For the practical test, we gave each method the same allowance. Every passage received one pass. A quarter of the passages in each book received two more.
+
+One rule spent those extra passes wherever the network was least confident. Another looked for a narrow margin between the two leading guesses.
+
+A third rule learned from examples. On a separate training book, it received a score of +1 when two extra passes corrected a mistake, −1 when they spoiled a correct answer and zero otherwise. At test time it saw only information available after the first pass. It had to predict where the extra work would pay off.
+
+This approach has a precedent in research on deciding when to defer to another model. [8] Here, the same network did the extra work.
+
+We tested the rules on the three novels from the boundary experiment, then repeated the comparison on A Tale of Two Cities, The Picture of Dorian Gray and The Wonderful Wizard of Oz. The replication contained 98,648 distinct positions. Each model saw 12 characters. In one condition we hid a recent character and supplied an older one. In the other, the preceding text was intact.
+
+With a gap, choosing the closest contests produced 32.101% accuracy. Learning where extra computation helped raised that to 34.013%. With intact text, accuracy rose from 38.566% to 39.481%.
+
+The gap result becomes clearer if we count the actual revisions across the three models.
+
+The narrow-margin rule corrected 6,953 guesses and spoiled 4,789.
+
+The learned rule corrected 10,933 and spoiled 3,112.
+
+That is a net advantage of 5,657 correct answers for the same number of recurrent passes. The learned rule found more opportunities to fix errors and made fewer unnecessary reversals.
+
+We had also wondered whether the relationship between the two queries gave the router a special advantage. Removing four features that summarized their joint predictions left gap accuracy at 34.014%. We found little evidence that those particular features explained the gain. Both queries were still active inside the network.
+
+
+What happened when we changed the gain?
+
+We kept the selected passages fixed and changed the probability messages passed between rounds. Raising probabilities to a power above one and normalizing them sharpens the distribution. A power below one softens it.
+
+One strategy chose a separate power for each pass. The other chose a separate power for each query and held it constant over time. Both had 25 settings to choose from.
+
+On the gap task, switching from fixed powers to a schedule changed 2,164 predictions. It corrected 481, spoiled 449 and exchanged one wrong answer for another 1,234 times.
+
+The net gain was 32 correct answers out of 295,944 model decisions.
+
+That amounts to +0.011 percentage points, with a 95% interval from −0.008 to +0.030. On intact text, the schedule lost 96 correct answers, or −0.032 points, with an interval from −0.054 to −0.011. The first three books had shown the same pattern. Neither comparison cleared the 0.10-point improvement we had set as our threshold before testing.
+
+The more promising feedback result came from softening the messages and leaving the settings alone. On intact text, fixed powers per query improved accuracy from 39.481% to 39.677%. A single fixed power per model already accounted for 496 of the 579 extra correct predictions.
+
+One possibility is that the network was feeding overconfident guesses back to itself. We would need to train models with explicit feedback calibration to test that explanation.
+
+
+What we would test next
+
+The physics analogy gave us a way to ask where a small disturbance could grow. Our experiments exposed a second question that the analogy leaves unanswered. Which direction would make the answer better?
+
+A useful next experiment would train a small predictor to choose a probability transfer, including the option to leave the message alone. During training it could see which changes helped. On unseen books it would have to choose from first-pass information alone.
+
+We would compare it with ordinary learned routing and the strongest fixed feedback rule, using independently trained models at two sizes. We would count the cost of choosing the intervention, measure actual latency and check both accuracy and the probability assigned to the correct answer.
+
+The lesson we keep returning to is the space after “was.” We had found the most sensitive direction in our sample. The model had already found the right answer.
+
+A useful loop needs to know when to leave a good guess alone.
+
+
+Methods and limitations
+
+This exploratory study used three frozen character-level networks with 19,192 parameters each. We trained the network weights on portions of Tiny Shakespeare, Pride and Prejudice and Alice’s Adventures in Wonderland. We fitted the router on Sherlock Holmes stories and selected feedback settings on The War of the Worlds. The six test novels were separate from those works.
+
+The memory comparisons used paired simulations across 12 seeds. We averaged over the distribution of the final clue when estimating accuracy. The text comparisons used 4,000 paired resamples of blocks within works, keeping results from all three models together for the recurrent tests. The directional check resampled whole passages within each book, keeping both tasks and all models together. Its strongest example came from zero-based window 30,006 of the normalized Dickens text, model seed 43.
+
+The intervals describe uncertainty within these experiments. They do not account for every comparison we explored or establish performance on other languages, architectures or model sizes. We measured recurrent passes offline. We did not demonstrate a hardware speedup, a new tokenizer or an improvement in general reasoning.
+
+
+References
+
+[1] Gary Felder, Lev Kofman and Andrei Linde. Tachyonic Instability and Dynamics of Spontaneous Symmetry Breaking.
+https://arxiv.org/abs/hep-th/0106179
+
+[2] Wulfram Gerstner, Werner M. Kistler, Richard Naud and Liam Paninski. Neuronal Dynamics, Chapter 17, Memory and Attractor Dynamics.
+https://neuronaldynamics.epfl.ch/online/Ch17.S4.html
+
+[3] Nicolas Vecoven, Damien Ernst and Guillaume Drion. A Bio-Inspired Bistable Recurrent Cell Allows for Long-Lasting Memory.
+https://arxiv.org/abs/2006.05252
+
+[4] Christopher M. Glaze, Joseph W. Kable and Joshua I. Gold. Normative Evidence Accumulation in Unpredictable Environments.
+https://elifesciences.org/articles/08825
+
+[5] Sukjun Hwang, Brandon Wang and Albert Gu. Dynamic Chunking for End-to-End Hierarchical Sequence Modeling.
+https://arxiv.org/abs/2507.07955
+
+[6] Craig W. Schmidt and colleagues. Tokenization Is More Than Compression.
+https://aclanthology.org/2024.emnlp-main.40/
+
+[7] Viet-Hoang Tran and colleagues. Equivariant Neural Functional Networks for Transformers.
+https://arxiv.org/abs/2410.04209
+
+[8] Wittawat Jitkrittum and colleagues. When Does Confidence-Based Cascade Deferral Suffice?
+https://arxiv.org/abs/2307.02764
