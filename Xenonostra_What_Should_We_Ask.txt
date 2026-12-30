@@ -1,0 +1,181 @@
+When Both Loops Are Wrong, What Should They Ask?
+
+We gave two mirrored reasoning loops different evidence, taught them to challenge a shared answer, and let them verify one detail.
+
+By Xenonostra’
+December 29, 2026
+
+Both branches chose stop 0. Their combined prediction gave it 93% of the weight.
+
+The trip started at 4 and ended at 3. Somewhere in the middle was the missing stop. One branch worked forward from the start. The other worked backward from the destination. Each saw a different half of a noisy map.
+
+The system asked to check the third row of the backward map. Did that row really belong to endpoint 3?
+
+The verified endpoint was 5.
+
+That row led toward stop 0. Once the system learned that it belonged to a different route, the case for 0 collapsed. Both branches switched to stop 6, the correct answer. The combined weight on 6 rose from 3.8% to 84.3%.
+
+We picked this example from our test records because the reply never named the missing stop. It told the system which evidence it had been using incorrectly.
+
+How we got here
+
+In July 2026, Wes Gurnee and colleagues at Anthropic described a method called the Jacobian lens. It identifies internal representations associated with what a language model is poised to say. The researchers called the collection J-space. Some representations carried intermediate results that the model used without writing them down. [1]
+
+One experiment suggested a distinction between producing a word and controlling its use. After clues implied a country, the researchers weakened its representation in early workspace layers. The model could still name the country. Its failure rate when instructed to avoid naming it increased roughly fivefold across 63 selected examples. [1]
+
+In a separate commentary, neuroscientists Stanislas Dehaene and Lionel Naccache proposed investigating whether a partitioned model might support two J-spaces that sometimes disagree. They also discussed differences between current transformers and the brain’s ongoing recurrent activity. [2]
+
+On December 23, Pierre Orhan, Dehaene and colleagues released an fMRI preprint comparing human brain activity with model representations during stories. Three people listened to about 30 hours of French podcasts each. Nine others heard and read the same eleven English stories. The researchers also compared 24 language models. [3]
+
+J-space features added predictive information about activity in the angular gyrus, superior frontal gyrus and precuneus, even after accounting for sensory and language features and other model activity. The authors summarized the unique contribution as roughly 3% of the estimated noise ceiling. The correlation of 0.94 in the results compared two human cortical maps showing where J-space helped during reading and listening. It did not measure a 94% match between an AI and a brain. The link to model expertise depended on which other model features the authors used for comparison.
+
+The brain study was correlational. Whether a model can report a representation, whether another computation can use it, and whether the system experiences anything remain separate questions. Other researchers have also challenged how broadly J-space controls behavior in retrieval tasks. [4]
+
+We could test one related question on a CPU. What could two reasoning processes do with different clues?
+
+The puzzle and the mirror
+
+Our synthetic maps have eight possible middle stops. Each table uses every location exactly once as a source and once as a destination. If two damaged rows appear to claim the same location, the rest of the table can help resolve the conflict.
+
+We supplied that one-to-one rule. We reused 16 small recurrent attention models with 8,424 parameters each. Both branches use the same weights. Reversing the trip preserves the missing stop.
+
+We also built a toy analogue of the Jacobian lens. For each possible stop, we measured how changing the state in round three would affect its score in round five. We averaged those derivatives over 2,048 separate maps per model. Our sparse messages kept the strongest positive component. Dense messages kept all eight scores. These are measurements of a small classifier. We have no evidence that it developed a human-like conscious workspace.
+
+First we tried to make the branches agree
+
+An earlier experiment had already given us a warning. On a card puzzle, tracking how disagreement changed over time altered 9,170 decisions about which calculation to perform. Only 47 answers changed. We fixed 21 mistakes and introduced 26. On maps, adding the history of disagreement to the current reading cost 0.006 percentage points overall.
+
+On 262,144 noisy maps, moving the two sparse J representations halfway toward each other reduced average probability disagreement by 12.7%. The branches agreed more frequently. Accuracy fell from 87.032% to 86.995%. We fixed 622 mistakes and spoiled 718 correct answers. Randomly rotating the directions produced a similarly small loss.
+
+We then let the model check the map’s structure on one quarter of the puzzles. Confidence alone scored 93.317%. Confidence plus disagreement scored 93.307%. Adding J distance scored 93.295%. Among 22,505 cases where the original branches agreed on a wrong stop, direct J exchange rescued 19. Selective structural checking rescued 8,621.
+
+Learning how to exchange information looked better. On 131,072 fresh puzzles, dense J exchange improved all 16 models, raising accuracy from 87.032% to 87.268%. Ordinary answer scores reached 87.267%. The J version gained 45 answers against that control and lost 44. On another 131,072 puzzles, ordinary scores won by five.
+
+Even a learned correction that was identical for every puzzle recovered about 77% of the J model’s gain on that second set. Scrambling the partner messages hurt performance, yet training without a partner worked just as well. The J directions closely resembled the output directions, with a mean cosine similarity of 0.961.
+
+Then we split the evidence
+
+Each branch received one table and one endpoint. We trained a joint verifier to predict the missing stop and estimate how much probability lay outside the set of both initial guesses. If both chose 2, we counted 2 only once.
+
+On 262,144 puzzles, the verifier flagged 91.8% of cases where both guesses were wrong. Of its warnings, 94.9% were justified. Among 5,166 shared mistakes, it corrected 4,323 and spoiled 147 previously correct agreements. A simple rule multiplying the two structural scores came within 12 net answers of the verifier.
+
+Most repairs had a straightforward explanation. At least one local structural check already favored the correct stop in 4,757 of the 5,166 cases. Where neither check ranked it first, the verifier recovered 48 of 409. And on a fresh comparison, explicitly training the error alarm added just four correct answers over training for the answer alone.
+
+Could the loops do it themselves?
+
+We moved the correction inside the model. Each branch received a learned message, adjusted its own state and ran a sixth round on its private map. Both branches had to flag the original guesses and produce the same replacement.
+
+On 131,072 fresh problems, overall accuracy rose from 82.38% to 89.79%. Among 66,396 initial agreements, 2,625 were wrong. Both branches flagged 2,362 of those errors and corrected 2,235, or 85.1%. They also overturned 98 correct agreements.
+
+The controls tell us what mattered. Here are repairs and newly introduced errors on those same agreements.
+
+One extra round alone — 0 repaired, 2 spoiled
+Local evidence only — 1,349 repaired, 9 spoiled
+Paired evidence without the map rule — 394 repaired, 147 spoiled
+Paired evidence with J scores — 2,235 repaired, 98 spoiled
+Paired evidence without J scores — 2,238 repaired, 100 spoiled
+
+Sharing evidence added 797 net correct answers over the local-only update. It helped in all 16 runs. Removing J scores left the system one answer ahead.
+
+The limits of reconsideration
+
+Our original models had trained on complete maps. Withholding half the input gave the verifier room to help. When we let each side apply the structural rule before voting, the joint verifier faced only 507 shared errors. It corrected four and introduced six. In an earlier stress test, both maps pointed to the same false stop on about 35% of puzzles. Direct J exchange broke even across that set, with 130 repairs and 130 new errors.
+
+Could the system at least identify which maps deserved another look?
+
+On fresh data, we allowed new noisy readings for 1% of the stronger branches’ agreements. The learned ranking caught 249 of 505 shared mistakes. Rereading one leg gained 142 net answers. Rereading both gained 218, reducing shared errors by 43.2%. The simple structural ranking gained 237. Random selection gained seven.
+
+We had given the system an expensive privilege. It could reread entire maps. We wanted to know whether it could ask a precise question.
+
+One question, 32 possibilities
+
+Each table has eight rows. Each row pairs an endpoint with a possible middle stop. The system could verify one field or keep its answer. A lookup revealed one exact symbol. The one-to-one rule then excluded that symbol from the other rows of its column.
+
+This is a form of active feature acquisition. Earlier research has studied when to stop, which feature to buy and how several observations can become useful together. [5] [6]
+
+We trained a small network for each mirrored model on 8,192 new puzzles. During training we simulated every possible lookup and scored its consequence. A repair earned +1, a spoiled answer earned −1, and everything else earned zero.
+
+The resulting decision rule fits on one line.
+
+Value of a question = P(it fixes an error) − P(it spoils a correct answer) − cost
+
+The network saw current evidence, uncertainty, ordinary and J scores, and a supplied estimate of how much each lookup might improve the leading answer. At test time it had to choose before seeing any verified field or answer key. The frozen loops combined their sixth-round scores before and after the check.
+
+On 131,072 unseen puzzles, we allowed one lookup on roughly 10% of cases. That gave every method 13,104 checks.
+
+The learned policy raised accuracy from 97.76% to 99.32%. It repaired 2,178 errors and introduced 138. Errors fell from 2,932 to 892, a reduction of 69.6%.
+
+Which part of that success came from asking the right question?
+
+We kept the selected puzzles identical and changed only the requested field. These are net additional correct answers after subtracting new errors.
+
+Random field — 312
+Other field in the chosen row — 187
+Most uncertain field — 892
+Learned field — 2,040
+Field selected by the supplied value estimate — 2,089
+
+Then we held the learned field choice fixed and changed which puzzles received checks. Random selection gained 226 answers. Low confidence gained 2,031. Learned timing gained 2,040.
+
+The system learned a useful policy. A simpler combination of low confidence and the supplied value estimate gained 2,072. We found no reliable overall advantage over the strongest simple alternatives.
+
+We also removed the explicit value estimate and retrained. The model still gained 1,952 answers. Removing direct J inputs from the request network gained 2,044, though the underlying solver still used J scores.
+
+Some lookups could reveal the missing stop itself. That happened on the true path in 1,280 of the 2,178 repairs. When restricted to the opposite column, where a lookup could only verify an endpoint, the learned policy still gained 1,393 answers. Random endpoint checks on those same puzzles gained 271.
+
+When is it worth asking?
+
+We assigned each lookup an illustrative cost equal to one twentieth of an error. The system could now decide for itself whether to ask.
+
+It asked on 7.9% of the ordinary puzzles and reached 99.24% accuracy. Its chosen checks produced 18.7 net repairs per 100 requests. Asking on every puzzle instead would have raised accuracy a little further, to 99.44%, at over twelve times the number of checks. Forcing the same questions on the cases it skipped would have produced only 0.22 per 100. It still missed opportunities, but the difference gave us evidence that its ranking tracked the value of asking.
+
+On 65,536 noisier puzzles, it asked on 25.5% of cases. Accuracy rose from 89.13% to 95.18%. With the original 10% cap, it reached 92.66%. That beat using the supplied value estimate for both decisions by 0.275 percentage points. Low confidence paired with that same estimate reached 92.67%.
+
+Two worlds with the same visible map
+
+Finally, we built 8,192 pairs of maps. Each pair looked identical, yet the correct middle stop differed. Four of 32 addresses could distinguish the two versions. Four more looked blurred but were irrelevant.
+
+Before asking, any system forced to give the same answer in both equally weighted worlds could average at most 50% accuracy.
+
+The learned policy requested a check on all 8,192 ambiguous inputs, chose a distinguishing field in every pair and solved both versions every time. Random requests reached 56.1%. Checking the most uncertain field reached 74.8%. The simple value rule also reached 100%. A reduced learned model without the explicit value estimate did too.
+
+On 8,192 controls with just as many blurred fields but a visible route, the optional policy asked zero questions and answered every case correctly.
+
+We designed this last puzzle to isolate missing information. Its clean structure makes it much easier than real-world inquiry. What mattered was whether a hidden detail could change the answer. The amount of blur alone could not tell us that.
+
+What we would keep
+
+Agreement can conceal a shared error. A different perspective helps when it preserves evidence the first answer discarded. When two possible worlds still fit everything visible, further calculation on those observations cannot distinguish them.
+
+The most useful capacity we measured was the ability to point to a particular missing fact and make a better decision after receiving it.
+
+The opening example captures that distinction. Both branches chose 0. The verified record said 5. The answer was 6.
+
+Research notes
+
+These are synthetic experiments on 16 small models. We reused the same frozen backbones across studies, with fresh examples for each main evaluation. Variants within a comparison saw the same examples. Different starting votes, costs and decision rules make the stages unsuitable as a single learning curve.
+
+We evaluated paired differences across model seeds. On the main lookup test, the learned policy beat a rule using the supplied value estimate for both decisions by 0.018 percentage points. The descriptive 95% bootstrap interval ran from −0.020 to +0.059 points. The advantage changed sign between the two groups of eight models. The intervals are unadjusted for multiple comparisons. The paired-world and feature-removal tests were exploratory.
+
+We supplied the task structure, the available questions and a reliable lookup mechanism. Offline simulation measured information use, not runtime savings. We tested neither a large language model nor consciousness. Whether these results transfer to open-ended reasoning, unreliable sources or questions the model must invent remains open.
+
+References
+
+[1] Wes Gurnee et al. Anthropic. Verbalizable Representations Form a Global Workspace in Language Models. July 6, 2026. See especially Figure 69.
+https://transformer-circuits.pub/2026/workspace/index.html
+https://arxiv.org/abs/2607.15495
+
+[2] Stanislas Dehaene and Lionel Naccache. Does Claude possess a conscious global workspace? Commentary on Gurnee et al. December 18, 2026. See page 13.
+https://arxiv.org/abs/2612.30393
+
+[3] Pierre Orhan, Laurent Bonnasse-Gahot, Lina Jeantin, Alexis Thual, Bertrand Thirion, Laurent Cohen, Lionel Naccache and Stanislas Dehaene. Assessing consciousness during text processing: Neural correlates of the J-space in large language models. Preprint, December 23, 2026.
+https://arxiv.org/abs/2612.38943
+
+[4] James O’Neill and Fergal Reid. Entity J-Space Is an Output Interface, Not the Consumer-Independent Code at the Memory Position. Preprint, December 2026.
+https://arxiv.org/abs/2612.25419
+
+[5] Hajin Shim, Sung Ju Hwang and Eunho Yang. Joint Active Feature Acquisition and Classification with Variable-Size Set Encoding. NeurIPS, 2018.
+https://proceedings.neurips.cc/paper/2018/hash/e5841df2166dd424a57127423d276bbe-Abstract.html
+
+[6] Michael Valancius, Maxwell Lennon and Junier Oliva. Acquisition Conditioned Oracle for Nongreedy Active Feature Acquisition. ICML, 2024.
+https://proceedings.mlr.press/v235/valancius24a.html

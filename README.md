@@ -37,3 +37,5 @@ The Codex offers a way to think and work together. The reader remains free to qu
 - [The Message and the Mirror](Xenonostra_The_Message_and_the_Mirror.txt) — how swapping an early or late prediction changed the answers of looped transformers that scored equally well on a graph task.
 
 - [Hidden Instabilities in Recurrent Computation](Xenonostra_Hidden_Instabilities.txt) — what a question about imaginary mass taught us about when a neural network should take another pass.
+
+- [When Both Loops Are Wrong, What Should They Ask?](Xenonostra_What_Should_We_Ask.txt) — can two mirrored loops learn when to question a shared answer and which map entry to check? [Download the toy tests, trained models and results](Xenonostra_Evidence_Toy_Tests.zip) · [Replay the opening puzzle and get the per-puzzle data](Xenonostra_Evidence_Traces/).
