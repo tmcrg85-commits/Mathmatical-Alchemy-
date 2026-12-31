@@ -39,3 +39,5 @@ The Codex offers a way to think and work together. The reader remains free to qu
 - [Hidden Instabilities in Recurrent Computation](Xenonostra_Hidden_Instabilities.txt) — what a question about imaginary mass taught us about when a neural network should take another pass.
 
 - [When Both Loops Are Wrong, What Should They Ask?](Xenonostra_What_Should_We_Ask.txt) — can two mirrored loops learn when to question a shared answer and which map entry to check? [Download the toy tests, trained models and results](Xenonostra_Evidence_Toy_Tests.zip) · [Replay the opening puzzle and get the per-puzzle data](Xenonostra_Evidence_Traces/).
+
+- [When Should a Neural Network Open a Wormhole?](Xenonostra_When_to_Open_a_Wormhole.txt) — how mirrored workspaces learned when and where to route messages and when to ask for one more bit. [Download the toy tests, trained models and results](Xenonostra_Wormhole_Experiments.zip).

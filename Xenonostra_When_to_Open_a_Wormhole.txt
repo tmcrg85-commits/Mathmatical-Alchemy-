@@ -1,0 +1,255 @@
+When Should a Neural Network Open a Wormhole?
+
+Two mirrored workspaces, a reversible shortcut, and the value of asking for one more bit
+
+By Xenonostra’
+December 31, 2026
+
+
+On the seventh step, the network got it right.
+
+A message arrived carrying the number 2. The network opened a connection and placed the 2 in the first memory slot. With the local offset of 3, the answer would be 5.
+
+On the eighth and final step, an unrelated message arrived carrying a 1. The network opened the same connection again. Its answer became 4.
+
+We could run both exchanges backward and recover every original symbol. The network still got the answer wrong.
+
+That episode captures the question behind this experiment. What does an information-preserving shortcut actually buy us if the system has to learn when to use it?
+
+
+THE GEOMETRY OF THE IDEA
+
+Our starting point was a pair of reasoning workspaces looking at the same problem from complementary perspectives. One might retain a distinction that the other has lost. Could the two exchange useful information before committing to the next token?
+
+We borrowed one feature of a wormhole for the analogy. Two places that would otherwise require a longer route can be connected directly. In our model, the places are a sender's message slot and a receiver's working memory. At each step, the network can leave the connection closed or open a direct path to one destination.
+
+The geometry tells us how the two sides represent an address. The graph tells us which connections are available. A learned routing decision tells us which connection is active.
+
+Our word "wormhole" refers to that temporary edge. We made no assumptions about spacetime physics and measured no speedup.
+
+Two kinds of preservation matter here. Can we recover the transmitted symbol? Can we also recover the information it displaced?
+
+Suppose r is the old register, m is the incoming message and Q translates between their coordinate systems. We chose Q to be an orthogonal permutation, so its transpose undoes it.
+
+Q^T Q = I
+
+Define the exchange as
+
+F(r, m) = (Q m, Q^T r)
+
+Apply the exchange twice.
+
+F(F(r, m)) = (Q Q^T r, Q^T Q m) = (r, m)
+
+The receiver gets the new message. The sender's packet slot retains the displaced value. Each exchange is its own inverse. A sequence of exchanges can be undone by replaying its recorded destinations backward.
+
+This is an information-preserving morphism on the pair of data slots. The guarantee depends on keeping the displaced values and knowing the route. It does not extend to the controller's entire neural state. Reversibility has a storage cost.
+
+
+TEACHING THE LOOPS WHEN AND WHERE
+
+We built two small workspaces with the same recurrent controller. Each had three memory slots, three private offsets and eight opportunities to receive a message from its partner. Each final answer was a symbol from 0 through 7.
+
+answer[j] = (private_offset[j] + final_value[j]) mod 8
+
+The addition was built in. The learning problem was deciding which messages should change memory.
+
+Each slot independently had a 60% chance of needing one genuine update. Every slot also received a stale message. Unrelated messages filled the remaining time. We shuffled the arrival order.
+
+A fresh message had to match both an address and the current phase of a clock. A pulse set the phase to +1 or -1. A zero meant that the previous phase remained in effect. A stale message could look like an excellent address match while carrying the wrong phase.
+
+We represented an address q as an eight-dimensional unit vector. The opposite workspace saw a noisy reflection of it. For a fixed unit vector u, the reflection was
+
+H = I - 2 u u^T
+
+incoming_key = normalize(H q + noise)
+
+The controller saw the key, the available addresses, the phase pulse and a message stamp. It could not inspect the message contents before deciding whether to open.
+
+We trained a 338-parameter controller shared by both sides. Its gated recurrent unit, or GRU, had eight hidden coordinates. Here is its scoring rule, with vectors written as columns.
+
+h[t] = GRU(pulse[t], h[t-1])
+
+score[t,j] = 5 * (k[t]^T W q[j] + stamp[t] * g(h[t]) + b)
+
+score[t,closed] = 0
+
+Here, k[t] is the incoming key and q[j] is the address of slot j. W is a learned address transformation. The function g turns the recurrent state into a single number. The number b is a learned bias. The highest score wins at test time. If all destination scores are negative, the connection stays closed.
+
+During training, we used soft probabilities so errors in the final answers could adjust earlier routing decisions.
+
+p[t] = softmax(scores[t])
+
+r[j,t] = (1 - p[t,j]) * r[j,t-1] + p[t,j] * message[t]
+
+Here, r and message are vectors with one coordinate per possible symbol. The loss was the average negative log probability of the correct final symbols.
+
+We never supplied a list of correct opening times or destinations as training labels. We did give the controller an architecture designed to compare addresses and stamps. The soft training update itself carries no guarantee of reversibility. We switched to the discrete exchange for testing.
+
+
+WHAT THE ROUTER LEARNED
+
+We trained six models from different random initializations. Each received 1,000 updates using 48 newly generated pairs per update. We then tested 1,024 fresh pairs per model, for a total of 6,144 pairs.
+
+A pair passed only if both workspaces got all three answers right.
+
+The learned router passed 5,836 of 6,144 pairs, or 94.99%. At the individual-symbol level, accuracy was 99.14%.
+
+Across 98,304 opportunities, the router opened 22,557 times. It opened for every one of the 22,078 genuine updates. It picked the wrong destination on four of them and opened unnecessarily on 479 other occasions.
+
+Opening precision = 22,078 / 22,557 = 97.88%
+
+Opening recall = 22,078 / 22,078 = 100.00%
+
+Correct destination on genuine openings = 22,074 / 22,078 = 99.98%
+
+All the data exchanges could be undone exactly. Only 92.38% of pairs had completely correct routing histories. In 160 pairs, a routing mistake left no trace in the final score.
+
+To see what drove the result, we changed one part of the system at a time.
+
+How often did the pair get all six symbols right?
+
+• 94.99% with the learned routes and reversible swaps
+• 94.99% with the learned routes and ordinary copying
+• 94.94% with soft writes from the same scores
+• 99.19% with a hand-written rule given the reflection and clock
+
+What happened when we disrupted communication?
+
+• 10.84% with a controller trained without recurrent memory
+• 6.27% with the original opening times and randomized destinations
+• 2.31% with shuffled opening times and the same collection of destinations
+• 1.11% with every connection closed
+• 0.78% with another example's messages on the learned routes
+• 0.10% with a connection forced open at every step
+
+Both routing shuffles preserved the number of openings. The router still scored every slot at every step. It opened a connection on 22.95% of steps. The learned router beat both shuffled controls in all six runs. The hand-written rule had prior knowledge of the geometry and clock. Its advantage is a reason to keep simple baselines in this line of research.
+
+The exact tie with copying was expected. Both methods place the same symbol in the receiver. Only the swap retains the displaced symbol in the other slot. No reward in this task depended on recovering the past.
+
+On a fresh set of 6,144 pairs we also rewrote the fitted controller in a common coordinate system. Its accuracy stayed the same. This experiment gives us no evidence that a mirror is uniquely necessary.
+
+
+THE LAST MESSAGE PROBLEM
+
+The error in the opening story became more consequential when we gave the controller more chances to make it.
+
+In an exploratory follow-up, we asked the router to require a larger lead over the closed option before opening. We chose one threshold per model using 512 separate eight-step validation pairs. We carried those thresholds unchanged into fresh tests.
+
+How did the stricter opening rule change the percentage of perfect pairs?
+
+• At 8 steps, accuracy rose from 94.95% to 98.99%.
+• At 24 steps, it rose from 75.86% to 96.57%.
+• At 64 steps, it rose from 45.82% to 92.04%.
+• At 8 steps with noisier addresses, it fell from 43.26% to 7.34%.
+
+At 64 steps, the number of unnecessary openings fell from 8,040 to 786. The stricter router missed only 40 genuine updates. Under heavier address noise, it missed 15,112 of 21,997 genuine updates.
+
+A policy that protected good memories from distraction also became reluctant to accept degraded evidence.
+
+The first experiment used independent streams of incoming messages. We also tested a two-round exchange where the second round carried values computed from what the opposite workspace actually received in the first. The learned router got 96.42% of those fresh pairs right. Substituting first-round values from other examples dropped the score to zero out of 6,144. The simulator supplied the return wiring. The loops had to deliver the right information, but they did not invent a communication protocol.
+
+
+WHEN TWO DESTINATIONS LOOK IDENTICAL
+
+We gave two memory slots the same address. Even a perfect transfer could now deliver the right symbol to the wrong place.
+
+The setup lets us calculate a limit. Each of the two slots independently needs an update with probability 0.6. Suppose a helper reveals every genuine arrival and whether it belongs to the ambiguous pair. The helper withholds which of the two slots it belongs to.
+
+The probability that neither slot needs an update is
+
+P(neither) = (1 - 0.6)^2 = 0.16
+
+If exactly one needs an update, the two possible destinations are equally likely. If both do, the two possible orders are equally likely. Without further evidence, the best chance of assigning the whole ambiguous sequence correctly in one direction is
+
+P(one direction) = 0.16 + 0.84 / 2 = 0.58
+
+For two independent directions, the best expected rate of completely correct schedules is
+
+P(both directions) = 0.58^2 = 0.3364
+
+That 33.64% ceiling applies to exact routing under these assumptions. A final answer can still be right by coincidence.
+
+We checked the calculation on 24,576 fresh pairs. With the helper identifying valid times and groups, a rule that used the first slot and then the second achieved 33.39% exact schedules.
+
+Without the helper, the learned router's default tie-breaking achieved 15.34%. Adding a hand-built flag to remember whether the first tied slot had already been used raised that to 31.76%.
+
+Then we let the sender supply one truthful bit each time the router needed to distinguish the two addresses. Even a stale message from either address carried its correct bit. Exact schedules reached 94.96%. Final answers reached 96.83%.
+
+The extra bit came from outside the ambiguous representation. That distinction is essential. An invertible transformation of two identical inputs still gives two identical outputs.
+
+
+CAN THE SYSTEM LEARN WHEN TO ASK?
+
+In a separate experiment we mixed three kinds of address pairs in equal proportions. Some were easy to distinguish, some were close together and some were identical.
+
+We made the sender's extra bit available on request after the router chose either of the two potentially ambiguous slots. The bit could distinguish those slots. It could not certify that a message was fresh.
+
+We kept the neural router frozen and fitted a separate threshold for each model on 768 validation pairs. The rule used the gap between the two destination scores.
+
+gap = abs(score[1] - score[2])
+
+Ask for the bit if gap <= threshold.
+
+We selected the threshold that maximized
+
+utility = fraction_of_perfect_pairs - 0.02 * mean_bits_requested_per_pair
+
+We chose 0.02 as an illustrative price for a request. The threshold was fitted to decide when to ask a question we had supplied. It did not generate its own question.
+
+We tested the policy on 18,432 new pairs, with 6,144 pairs of each kind.
+
+• Never asking got 57.31% right, using zero reply bits.
+• Asking only on exact ties got 83.54% right, using 14,906 bits.
+• Asking at random eligible openings got 78.37% right, using 27,848 bits.
+• Asking selectively got 95.99% right, using the same 27,848 bits.
+• Asking at every eligible opening got 96.26% right, using 45,016 bits.
+
+Using unrounded scores, selective requests gained 17.61 percentage points over spending the same number of bits at random. The paired 95% bootstrap interval was 17.08 to 18.13 points. We randomized the budget across eligible openings within each model and used 10,000 paired bootstrap draws stratified by model and address condition.
+
+The selective policy used 38.14% fewer reply bits than asking every time and gave up 0.27 percentage points of accuracy. It asked only four times across all 6,144 easy pairs.
+
+When we kept the selective requests but returned random bits, accuracy fell to 51.25%. The content mattered.
+
+We counted reply bits. A real system would also pay for the request, the addresses, the routing scores and the stored history.
+
+
+WHAT WE THINK IS WORTH KEEPING
+
+Earlier work already explored memory shortcuts called wormholes [1], reversible recurrent computation [2], learned message targeting [3] and decisions about when to communicate [4]. Asking for additional information under a cost constraint has its own research history [5]. Recent work has also tested whether exchanging the correct example's hidden information actually matters [6].
+
+Our contribution is a small, reproducible experiment that separates three questions. Did the message survive? Did it go to the right place at the right time? When the address itself became ambiguous, could the system tell when another bit was worth requesting?
+
+The router learned when and where to open. The reversible exchange let us undo its writes. The most interesting improvement came from allowing it to ask for missing evidence.
+
+These are synthetic memory tasks with a known address structure. We have not demonstrated improved language-model reasoning, a speed advantage or a general method of self-correction. A harder test would make the two workspaces discover which distinction is missing and formulate the question themselves.
+
+The last message in our opening example was delivered perfectly. The mistake was letting it in.
+
+
+EXPERIMENTAL RECORD
+
+The primary scoring rules were written locally before held-out evaluation, after training had begun. The threshold, relay, collision and request studies were exploratory follow-ups using new synthetic examples. Confidence intervals condition on the fitted models. We reran training and evaluation from the same seeds and checked that the recorded results matched. This was a repeat run in the same environment. Independent replication remains open.
+
+The opening example is the second receiver in zero-based pair 109 of the standard test for seed 13. The companion experiment archive includes the generator, scoring code, thresholds, checkpoints, local test plans and paired outcomes.
+
+
+REFERENCES
+
+[1] Gulcehre, Chandar and Bengio (2017). Memory Augmented Neural Networks with Wormhole Connections.
+https://arxiv.org/abs/1701.08718
+
+[2] MacKay, Vicol, Ba and Grosse (2018). Reversible Recurrent Neural Networks. NeurIPS.
+https://arxiv.org/abs/1810.10999
+
+[3] Das and colleagues (2019). TarMAC: Targeted Multi-Agent Communication. ICML.
+https://proceedings.mlr.press/v97/das19a.html
+
+[4] Liu, Tian, Glaser and Kira (2020). When2com: Multi-Agent Perception via Communication Graph Grouping. CVPR.
+https://arxiv.org/abs/2006.00176
+
+[5] Melville, Saar-Tsechansky, Provost and Mooney (2005). An Expected Utility Approach to Active Feature-value Acquisition. ICDM.
+https://www.cs.utexas.edu/~ai-lab/pub-view.php?PubID=51386
+
+[6] Cheng, Das and Ramnath (2026). When Does Latent Communication Pay? A Causal Audit of Relayed KV Caches in Multi-Agent LLMs.
+https://arxiv.org/abs/2608.04893
